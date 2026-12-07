@@ -24,7 +24,8 @@ SAFE_COMMANDS = {
 
 class Workspace:
     def __init__(self, root: str | Path | None = None) -> None:
-        self.root = Path(root or os.environ.get("PROTON_WORKSPACE", Path.cwd())).expanduser().resolve()
+        default_root = Path.home() / ".local" / "share" / "proton" / "workspace"
+        self.root = Path(root or os.environ.get("PROTON_WORKSPACE", default_root)).expanduser().resolve()
         self.root.mkdir(parents=True, exist_ok=True)
 
     def resolve(self, value: str = ".") -> Path:
