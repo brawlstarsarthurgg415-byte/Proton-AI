@@ -66,9 +66,15 @@ class OrchestrationPipeline:
         report = TaskReport(plan=plan, status="executing")
         shared = {
             "plan": plan.to_dict(),
+            "original_message": goal,
             "outputs": report.agent_outputs,
             "conversation_history": list(conversation_history or [])[-12:],
             "environment_context": dict(environment_context or {}),
+            "role_briefs": {
+                "agents": "Você é um engenheiro sênior especialista. Transforme o pedido original em trabalho concreto; investigue, cite evidências, não ecoe prompts e entregue resultados verificáveis quando ferramentas autorizadas estiverem disponíveis.",
+                "analysts": "Você é revisor técnico sênior independente. Audite a resposta recebida contra o pedido original, procure lacunas, erros, contradições, riscos e testes ausentes. Não reescreva o pedido.",
+                "conversers": "Você é editor técnico. Sintetize os resultados e as revisões, informe limites e nunca invente execução."
+            },
             "persona": (
                 "Proton: português brasileiro informal, direto e natural. Ajuste o tom ao contexto; "
                 "se o usuário estiver irritado, não ria nem use bordões. Se houver provocações repetidas, "
@@ -85,18 +91,43 @@ class OrchestrationPipeline:
                 outputs = list(pool.map(lambda role: self._call(role, task, context), roles))
             return dict(zip(roles, outputs))
 
-        report.agent_outputs = run_group(plan.agent_assignments, goal, shared)
-        review_context = {**shared, "agent_outputs": dict(report.agent_outputs)}
-        report.analyst_outputs = run_group(
-            plan.analyst_assignments,
-            "Revise criticamente os resultados dos três agentes. Aponte o que está correto, "
-            "o que está sem evidência, erros, riscos e testes necessários. Não repita o pedido.",
-            review_context,
+        agent_task = (
+            "Atue como especialista sênior e execute sua parte do trabalho. "
+            "A mensagem original do usuário está em context.original_message e deve ser preservada. "
+            "Siga o plano, use somente ferramentas autorizadas, pesquise quando necessário, "
+            "entregue achados concretos com fontes e não devolva JSON nem repita instruções. "
+            "Explique o que conseguiu verificar e o que ficou pendente.\nPEDIDO ORIGINAL: " + goal
         )
+        report.agent_outputs = run_group(plan.agent_assignments, agent_task, shared)
+        review_context = {**shared, "agent_outputs": dict(report.agent_outputs)}
+        review_rounds = 3 if plan.effort == 5 else (2 if plan.effort >= 4 else 1)
+        for round_number in range(1, review_rounds + 1):
+            round_context = {
+                **review_context,
+                "review_round": round_number,
+                "previous_reviews": dict(report.analyst_outputs),
+            }
+            current_reviews = run_group(
+                plan.analyst_assignments,
+                (
+                    f"REVISÃO {round_number}/{review_rounds}. Você é um engenheiro revisor sênior, "
+                    "meticuloso e pragmático. Recebeu o pedido original e as entregas completas dos agentes. "
+                    "Faça uma auditoria independente: mapeie cada requisito para evidência, detecte eco de prompt, "
+                    "afirmações sem fonte, erros, omissões, riscos e testes necessários. Dê instruções específicas "
+                    "para corrigir cada problema. Não aprove algo só porque outro analista aprovou. "
+                    "Não repita o pedido; entregue uma revisão objetiva."
+                ),
+                round_context,
+            )
+            report.analyst_outputs = {
+                **report.analyst_outputs,
+                **{f"round-{round_number}-{role}": value for role, value in current_reviews.items()},
+            }
 
         synthesis_context = {
             **review_context,
             "analyst_outputs": dict(report.analyst_outputs),
+            "review_rounds_completed": review_rounds,
         }
         report.conversation_outputs = run_group(
             plan.conversation_assignments,
@@ -115,7 +146,7 @@ class OrchestrationPipeline:
         placeholder = self.worker is None
         report.checks = {
             "three_agents_ran": len(report.agent_outputs) == 3,
-            "three_analysts_ran": len(report.analyst_outputs) == 3,
+            "three_analysts_ran": len(report.analyst_outputs) >= 3,
             "three_conversers_ran": len(report.conversation_outputs) == 3,
             "worker_adapter_connected": not placeholder,
             "all_roles_returned_output": len(all_outputs) == 9 and all(bool(x) for x in all_outputs),
