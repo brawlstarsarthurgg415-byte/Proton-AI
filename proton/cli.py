@@ -83,7 +83,10 @@ HELP = """PROTON AGENT — COMANDOS
   /time                 mostra data, hora local e fuso em tempo real
   /initiative on|off    ativa ou pausa as iniciativas espontâneas
   /task <objetivo>      executa os agentes locais/online configurados
-  /plan <objetivo>      escolhe entre três estratégias ou uma personalizada
+  /explore <objetivo>   investiga o projeto em modo somente leitura
+  /plan <objetivo>      cria um plano para revisar, sem executar
+  /approve              aprova o plano pendente e inicia a execução
+  /reject               descarta o plano pendente
   /mode <modo>          fraco | normal | medio | alto | max
   /effort <modo>        alias de /mode
   /prompt <objetivo>    alias do planejador /plan
@@ -419,6 +422,21 @@ def main() -> None:
                 finally:
                     mascot.set_state("idle")
                 continue
+            if command == "/reject":
+                if pending_plan is None:
+                    print("Não há plano pendente para descartar.")
+                else:
+                    pending_plan = None
+                    print("Plano descartado. Nenhum arquivo foi alterado.")
+                continue
+            if command == "/approve":
+                if pending_plan is None:
+                    print("Não há plano pendente. Use /plan <objetivo> primeiro.")
+                    continue
+                argument = pending_plan
+                pending_plan = None
+                print("Plano aprovado. Iniciando a etapa Code...")
+                command = "/task"
             if command in {"/plan", "/prompt"}:
                 if not argument:
                     print("Uso: /plan descreva o que deseja fazer")
@@ -437,8 +455,23 @@ def main() -> None:
                 except (ValueError, TypeError) as exc:
                     print(f"Plano cancelado: {exc}")
                     continue
-                print("Estratégia selecionada. O pedido original foi preservado no briefing.")
-                argument = planned_prompt
+                pending_plan = planned_prompt
+                print("Plano preparado para revisão. Nenhuma tarefa foi executada.")
+                print("Revise o objetivo e a estratégia. Digite /approve para executar ou /reject para descartar.")
+                continue
+            if command == "/explore":
+                if not argument:
+                    print("Uso: /explore descreva o que deseja investigar")
+                    continue
+                previous_permission_mode = permission_mode
+                permission_mode = "plan"
+                argument = (
+                    "ETAPA EXPLORE — SOMENTE LEITURA. Investigue o workspace e fontes disponíveis; "
+                    "não escreva, baixe, instale, execute comandos nem altere arquivos. "
+                    "Descreva arquitetura relevante, arquivos envolvidos, dependências, riscos, "
+                    "critérios de sucesso e perguntas em aberto. Pedido: " + argument
+                )
+                print("Explore: modo somente leitura ativado. Nenhuma alteração será autorizada.")
                 command = "/task"
             if command == "/time":
                 from .time_context import current_time_context
