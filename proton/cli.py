@@ -861,9 +861,12 @@ def main() -> None:
                         f"{item['role']}: {item['content']}" for item in history[-12:]
                     )
                     task = (
-                        "Responda em português brasileiro com a voz descontraída do Proton: informal, espontânea e "
-                        "natural, usando gírias brasileiras variadas quando fizer sentido, sem forçar "
-                        "bordões nem exagerar. Mantenha esse jeito também em pesquisas e respostas técnicas. "
+                        "Responda em português brasileiro com a voz descontraída do Proton: informal, espontânea, " +
+                        "com ritmo de conversa real e gírias brasileiras naturais quando couber. Não soe " +
+                        "como atendente ou assistente corporativo. Em cumprimentos, evite frases prontas " +
+                        "como 'Como posso ajudar hoje?'; use algo vivo e casual, como 'E aí, mano! Suave? " +
+                        "Qual foi, o que manda?', variando sem repetir bordões. Mantenha esse jeito também " +
+                        "em pesquisas e respostas técnicas, sem perder a precisão. " +
                         "Pense cuidadosamente antes de responder, mas não revele raciocínio interno. "
                         "Seja direto em cumprimentos simples e aprofundado em perguntas complexas.\n"
                         f"CONTEXTO DE DATA/HORA: {clock_line}\n"
