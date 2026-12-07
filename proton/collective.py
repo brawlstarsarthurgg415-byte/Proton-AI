@@ -295,7 +295,7 @@ def record_external_review(record_id: str, reviewer_id: str, decision: str,
 def search_approved(query: str, *, limit: int = 6,
                     approved_path: Path = APPROVED) -> list[dict[str, Any]]:
     """Keyword retrieval over the shared, curator-approved knowledge feed."""
-    tokens = set(re.findall(r"[\\wÀ-ÿ]+", query.casefold()))
+    tokens = set(re.findall(r"[\wÀ-ÿ]+", query.casefold()))
     if not tokens or not approved_path.is_file():
         return []
     ranked: list[tuple[int, dict[str, Any]]] = []
@@ -303,7 +303,7 @@ def search_approved(query: str, *, limit: int = 6,
         content = str(item.get("content", ""))
         subject = str(item.get("subject", ""))
         haystack = (subject + " " + content).casefold()
-        words = set(re.findall(r"[\\wÀ-ÿ]+", haystack))
+        words = set(re.findall(r"[\wÀ-ÿ]+", haystack))
         score = len(tokens & words)
         if score and item.get("status") == "approved" and item.get("training_eligible") is True:
             ranked.append((score, item))
