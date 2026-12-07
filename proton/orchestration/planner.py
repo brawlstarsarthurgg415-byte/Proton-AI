@@ -31,7 +31,7 @@ class TaskPlanner:
     ANALYSTS = ("analyst-1", "analyst-2", "analyst-3")
     CONVERSERS = ("converser-1", "converser-2", "converser-3")
 
-    def plan(self, goal: str, budget: ResourceBudget) -> TaskPlan:
+    def plan(self, goal: str, budget: ResourceBudget, agent_count: int = 3) -> TaskPlan:
         if not goal.strip():
             raise ValueError("A tarefa não pode estar vazia.")
         route = (
@@ -56,11 +56,13 @@ class TaskPlanner:
             "O planejador gera uma rota explícita e pode ser substituído por um adaptador de modelo.",
             "Os nove papéis são slots de trabalho; paralelismo real depende do executor e do orçamento.",
         )
+        agent_count = max(3, min(4, int(agent_count)))
+        agents = self.AGENTS + (("agent-4",) if agent_count == 4 else ())
         return TaskPlan(
             goal=goal.strip(),
             effort=budget.effort,
             route=route,
-            agent_assignments=self.AGENTS,
+            agent_assignments=agents,
             analyst_assignments=self.ANALYSTS,
             conversation_assignments=self.CONVERSERS,
             verification_steps=verification,
