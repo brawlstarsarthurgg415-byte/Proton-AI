@@ -35,7 +35,8 @@ def confirm(question: str) -> bool:
 
 
 def header(workspace: Workspace, mode: str = "normal", permission_mode: str = "manual", mascot=None) -> None:
-    width = 68
+    """Render a compact welcome panel inspired by the video's two-column terminal layout."""
+    width = 76
     inner = width - 2
     local_checkpoint = Path(__file__).resolve().parent.parent / "checkpoints" / "proton-evolved.pt"
     model_label = (
@@ -43,19 +44,31 @@ def header(workspace: Workspace, mode: str = "normal", permission_mode: str = "m
         else "núcleo local experimental"
     )
     art = mascot.art_lines() if mascot is not None else [" /\\_/\\ ", "( o.o ) ", " > ^ <  "]
-    def line(value: str = "", art_line: str = "") -> None:
-        left = value[:inner - 3]
-        right = art_line[:18]
-        body = left.ljust(inner - len(right)) + right
-        print(paint("│", BLUE) + " " + body[:inner].ljust(inner) + paint("│", BLUE))
-    print(paint("╭" + "─" * width + "╮", BLUE))
-    line(paint("◈ PROTON", BOLD + CYAN) + paint("  /  AGENT TERMINAL", DIM), art[0])
-    line("Workspace  " + str(workspace.root), art[1])
-    line("Modelo     " + model_label, art[2])
-    line("Modo       " + mode + "   ·   Permissões: " + permission_mode)
-    line()
-    print(paint("╰" + "─" * width + "╯", BLUE))
-    print(paint("  / para comandos · /plan <objetivo> para planejar · Ctrl+C para sair", DIM))
+    left_width = 49
+    right_width = inner - left_width - 1
+
+    def border(top: bool = False) -> None:
+        print(paint(("╭" if top else "╰") + "─" * width + ("╮" if top else "╯"), BLUE))
+
+    def panel_line(left: str = "", right: str = "") -> None:
+        left = left[:left_width].ljust(left_width)
+        right = right[:right_width].ljust(right_width)
+        print(paint("│", BLUE) + " " + left + paint("│", BLUE) + " " + right + paint("│", BLUE))
+
+    border(True)
+    panel_line(paint("◈ PROTON  /  AGENT TERMINAL", BOLD + CYAN), paint("DICAS RÁPIDAS", BOLD + YELLOW))
+    panel_line("Bem-vindo ao Proton-AI", " /help  ver comandos")
+    panel_line("", " /explore  investigar")
+    panel_line(art[0].center(left_width), " /plan  criar plano")
+    panel_line(art[1].center(left_width), " /approve  executar")
+    panel_line(art[2].center(left_width), " /reject  descartar")
+    panel_line("", " /mode  esforço")
+    panel_line("Explore  →  Plan  →  Code  →  Commit", "Novidades")
+    panel_line("Workspace: " + str(workspace.root), "Agentes e ferramentas")
+    panel_line("Modelo: " + model_label, "com aprovação manual")
+    panel_line("Modo: " + mode + "  ·  Permissões: " + permission_mode, "")
+    border(False)
+    print(paint("  Digite sua tarefa ou use / para ver os comandos.", DIM))
 
 
 def render_plan_cards(options) -> None:
