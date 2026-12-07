@@ -857,21 +857,21 @@ def main() -> None:
                 try:
                     mascot.set_state("review" if not sources else "research")
                     print(paint("◇ Proton está analisando sua mensagem...", CYAN))
-                    conversation = "\\n".join(
+                    conversation = "\n".join(
                         f"{item['role']}: {item['content']}" for item in history[-12:]
                     )
                     task = (
                         "Responda em português brasileiro, de forma natural, útil e contextual. "
                         "Pense cuidadosamente antes de responder, mas não revele raciocínio interno. "
-                        "Seja direto em cumprimentos simples e aprofundado em perguntas complexas.\\n"
-                        f"CONTEXTO DE DATA/HORA: {clock_line}\\n"
-                        f"HISTÓRICO DA CONVERSA:\\n{conversation or '(início da conversa)'}\\n"
+                        "Seja direto em cumprimentos simples e aprofundado em perguntas complexas.\n"
+                        f"CONTEXTO DE DATA/HORA: {clock_line}\n"
+                        f"HISTÓRICO DA CONVERSA:\n{conversation or '(início da conversa)'}\n"
                         f"PEDIDO ATUAL: {prompt}"
                     )
                     if sources:
                         task += (
-                            "\\n\\nPESQUISA WEB — use estas fontes como evidência, não invente fatos, "
-                            "distinga incerteza e cite os links:\\n" + source_text
+                            "\n\nPESQUISA WEB — use estas fontes como evidência, não invente fatos, "
+                            "distinga incerteza e cite os links:\n" + source_text
                         )
                     answer = online_worker(
                         "conversation-research" if sources else "conversation",
@@ -890,10 +890,10 @@ def main() -> None:
             if not answer:
                 try:
                     from .generation import generate_local_reply
-                    context = "\\n".join(
+                    context = "\n".join(
                         f"{item['role']}: {item['content']}" for item in history[-4:]
                     )
-                    local_prompt = clock_line + "\\n" + (return_line + "\\n" if return_line else "") + (context + "\\n" if context else "") + prompt
+                    local_prompt = clock_line + "\n" + (return_line + "\n" if return_line else "") + (context + "\n" if context else "") + prompt
                     answer = generate_local_reply(local_prompt)
                 except (ImportError, OSError, RuntimeError, ValueError):
                     answer = None
@@ -902,12 +902,12 @@ def main() -> None:
                 if sources:
                     answer = (
                         "Consegui pesquisar, mas não há um modelo de linguagem configurado para "
-                        "analisar as fontes. Aqui estão os resultados para você conferir:\\n" + source_text
+                        "analisar as fontes. Aqui estão os resultados para você conferir:\n" + source_text
                     )
                 elif online_worker is None:
                     answer = (
                         proton.chat(prompt)
-                        + "\\n\n[Modo local básico: configure o 9Router em /online setup "
+                        + "\n\n[Modo local básico: configure o 9Router em /online setup "
                         "para ativar respostas geradas por IA e análise aprofundada.]"
                     )
                 else:
