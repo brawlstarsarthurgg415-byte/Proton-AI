@@ -150,6 +150,16 @@ cargo build --release
 ./target/release/proton help
 ```
 
+## 🧭 Planejamento multiagente no terminal
+
+O comando `/task` classifica uma solicitação, calcula um orçamento lógico de recursos e mostra a divisão entre três agentes, três analistas e três sintetizadores:
+
+```text
+/task implemente uma ferramenta e prepare os testes
+```
+
+Nesta etapa, `/task` **apenas planeja**. Não altera arquivos nem executa código. A conexão de um modelo local capaz de seguir instruções e de um executor com revisão real ainda está em desenvolvimento. Consulte [docs/MULTI_AGENT_ORCHESTRATION.md](docs/MULTI_AGENT_ORCHESTRATION.md).
+
 ## 🖥️ Terminal interativo Proton
 
 Execute `proton` para abrir o HUD do agente no terminal. A interface Python inclui lista e leitura de arquivos, busca de texto no workspace, gravação confirmada com backup, diff do Git e execução confirmada de um conjunto limitado de comandos (`git status/diff/log/branch`, `cargo test/check/build`, `python -m pytest/unittest` e scripts npm selecionados). Os caminhos ficam restritos à pasta de trabalho atual (`PROTON_WORKSPACE` pode definir outra pasta).
