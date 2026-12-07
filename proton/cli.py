@@ -867,6 +867,19 @@ def main() -> None:
             except (ImportError, OSError, RuntimeError, ValueError, TimeoutError) as exc:
                 print(paint(f"Pesquisa online não concluída: {exc}", YELLOW))
 
+            collective_memory = []
+            try:
+                from .collective import search_approved, sync
+                collective_memory = search_approved(prompt)
+                if not collective_memory:
+                    try:
+                        sync()
+                    except (OSError, RuntimeError, ValueError, TimeoutError):
+                        pass
+                    collective_memory = search_approved(prompt)
+            except (ImportError, OSError, ValueError):
+                collective_memory = []
+
             if online_worker is not None:
                 try:
                     mascot.set_state("review" if not sources else "research")
@@ -887,6 +900,16 @@ def main() -> None:
                         f"HISTÓRICO DA CONVERSA:\n{conversation or '(início da conversa)'}\n"
                         f"PEDIDO ATUAL: {prompt}"
                     )
+                    if collective_memory:
+                        collective_text = "\n".join(
+                            f"- {item.get('subject') or item.get('content', '')} "
+                            f"(fontes: {', '.join(item.get('sources', [])) or 'não informada'})"
+                            for item in collective_memory
+                        )
+                        task += (
+                            "\n\nMEMÓRIA COLETIVA APROVADA — use apenas se for pertinente, "
+                            "preserve as fontes e não extrapole o que elas afirmam:\n" + collective_text
+                        )
                     if sources:
                         task += (
                             "\n\nPESQUISA WEB — use estas fontes como evidência, não invente fatos, "
@@ -899,7 +922,7 @@ def main() -> None:
                             "original_message": prompt,
                             "history": history[-12:],
                             "sources": sources,
-                            "collective_memory": proton.memory.search(prompt, limit=5),
+                            "collective_memory": collective_memory,
                         },
                     )
                     candidate = answer.strip()
