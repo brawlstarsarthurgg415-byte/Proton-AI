@@ -49,6 +49,7 @@ HELP = """PROTON AGENT — COMANDOS
 
   /help                 mostra esta ajuda
   /status               estado do agente e do workspace
+  /time                 mostra data, hora local e fuso em tempo real
   /task <objetivo>      executa os agentes locais/online configurados
   /online setup         configura ou altera o 9Router Proxy
   /online test          testa a conexão e o modelo online
@@ -162,6 +163,12 @@ def main() -> None:
                 if sys.stdout.isatty():
                     print("\033[2J\033[H", end="")
                 header(workspace)
+                continue
+            if command == "/time":
+                from .time_context import current_time_context
+                clock = current_time_context()
+                print(f"Hoje é {clock['weekday']}, {clock['date']}.")
+                print(f"Agora são {clock['time']} ({clock['timezone']}, UTC{clock['utc_offset']}).")
                 continue
             if command == "/status":
                 print(f"Workspace : {workspace.root}")
