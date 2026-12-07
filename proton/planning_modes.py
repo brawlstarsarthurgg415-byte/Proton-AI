@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
+import re
 
 MODES = ("fraco", "normal", "medio", "alto", "max")
 MODE_EFFORT = dict(zip(MODES, range(1, 6)))
@@ -22,8 +24,36 @@ def normalize_mode(value: str) -> str:
         raise ValueError("Modo inválido. Escolha: fraco, normal, medio, alto ou max.")
     return aliases[key]
 
-def strategies(goal: str) -> tuple[Strategy, Strategy, Strategy]:
+def strategies(goal: str, worker=None) -> tuple[Strategy, Strategy, Strategy]:
     original = goal.strip()
+    if worker is not None:
+        request = (
+            "Crie exatamente três planos diferentes para a tarefa original. Cada plano deve ter título, "
+            "descrição curta e passos concretos; diferencie a estratégia, não apenas a redação. "
+            "Retorne somente JSON: {\\"plans\\":[{\\"title\\":... , \\"description\\":... , \\"steps\\":...}, ...]}. "
+            "Não execute nada. Pedido original: " + original
+        )
+        try:
+            raw = worker("plan-generator", request, {"original_message": original})
+            candidate = str(raw).strip()
+            start, end = candidate.find("{"), candidate.rfind("}")
+            payload = json.loads(candidate[start:end + 1]) if start >= 0 and end > start else {}
+            plans = payload.get("plans", [])
+            if isinstance(plans, list) and len(plans) == 3:
+                generated = []
+                for index, item in enumerate(plans, 1):
+                    if not isinstance(item, dict):
+                        raise ValueError("Plano gerado inválido.")
+                    title = str(item.get("title", f"Plano {index}")).strip()
+                    description = str(item.get("description", "")).strip()
+                    steps = item.get("steps", "")
+                    if isinstance(steps, list):
+                        steps = "\\n".join(str(step) for step in steps)
+                    prompt = f"Atue como especialista sênior. Estratégia: {title}.\n{description}\nEtapas:\\n{steps}\nPedido original: {original}"
+                    generated.append(Strategy(index, title[:90], description[:240], prompt))
+                return tuple(generated)
+        except (OSError, RuntimeError, ValueError, TypeError, json.JSONDecodeError):
+            pass
     return (
         Strategy(1, "Direto e incremental", "Faz a menor mudança funcional, validando cada etapa.",
                  "Atue como engenheiro sênior pragmático. Preserve a arquitetura existente. Divida em passos pequenos, implemente primeiro o caminho mínimo e valide cada passo. Pedido original: " + original),
@@ -33,8 +63,9 @@ def strategies(goal: str) -> tuple[Strategy, Strategy, Strategy]:
                  "Atue como engenheiro sênior de qualidade e implementação. Defina critérios de aceitação, casos extremos, testes automatizados e rollback. Implemente com foco em confiabilidade. Pedido original: " + original),
     )
 
-def selected_strategy_prompt(goal: str, selected: list[int], custom: str = "") -> str:
-    options = {item.number: item for item in strategies(goal)}
+def selected_strategy_prompt(goal: str, selected: list[int], custom: str = "",
+                            available_strategies: tuple[Strategy, ...] | None = None) -> str:
+    options = {item.number: item for item in (available_strategies or strategies(goal))}
     chosen = [options[n] for n in selected if n in options]
     if 4 in selected:
         if not custom.strip():
