@@ -124,7 +124,9 @@ HELP = """PROTON AGENT — COMANDOS
   /copy                 copia a última resposta (Termux:API)
   /model [nome]         mostra ou altera o modelo online configurado
   /memory               mostra anotações salvas
-  /agents               mostra os papéis e o estado da orquestração
+  /agents               mostra especialistas, modelos e memórias privadas
+  /agents model <agente> <id> configura um modelo próprio
+  /agents model <agente> auto volta ao modelo padrão
   /workspace             mostra ou troca a área isolada de trabalho
   /search <pergunta>    pesquisa na internet e mostra as fontes
   /wiki <assunto>       pesquisa na Wikipédia
