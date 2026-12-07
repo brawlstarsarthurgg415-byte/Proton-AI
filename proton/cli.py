@@ -49,7 +49,10 @@ HELP = """PROTON AGENT — COMANDOS
 
   /help                 mostra esta ajuda
   /status               estado do agente e do workspace
-  /task <objetivo>      classifica e mostra o plano multiagente (sem fingir execução)
+  /task <objetivo>      executa os agentes locais/online configurados
+  /online setup         configura ou altera o 9Router Proxy
+  /online test          testa a conexão e o modelo online
+  /online off           desativa o provedor online
   /init                 analisa o projeto e cria/atualiza PROTON.md
   /doctor               verifica o ambiente local sem executar scripts
   /files [pasta]        lista arquivos da pasta
@@ -98,6 +101,8 @@ def main() -> None:
     learning = LearningPipeline(proton.memory)
     history: list[dict[str, str]] = []
     header(workspace)
+    from .online_setup import first_run_setup
+    first_run_setup()
 
     def execute_tool(name: str, arguments: dict) -> str:
         if name == "list_files":
@@ -159,13 +164,15 @@ def main() -> None:
             if command == "/status":
                 print(f"Workspace : {workspace.root}")
                 local_checkpoint = Path(__file__).resolve().parent.parent / "checkpoints" / "proton-evolved.pt"
-                print("IA externa: desativada")
+                from .online_setup import load_provider_config
+                online_cfg = load_provider_config()
+                print("9Router: " + ("ativado" if online_cfg.get("enabled") else "não configurado"))
                 print(f"Modelo local: {'checkpoint encontrado' if local_checkpoint.is_file() else 'ainda não treinado'}")
                 print(f"Memória   : {len(proton.memory.all())} anotações")
                 print(f"Contexto  : {len(history)} mensagens nesta sessão")
                 print("Ferramentas: arquivos, busca e comandos permitidos")
                 print("Agente    : a IA pode selecionar ferramentas; escrita/terminal exigem confirmação")
-                print("Orquestração: planejamento multiagente disponível; execução LLM ainda não conectada")
+                print("Orquestração: agentes híbridos disponíveis quando há provedor configurado")
                 continue
             if command == "/init":
                 from .project_context import render_project_instructions
@@ -187,15 +194,57 @@ def main() -> None:
                     print(f"  {label}: {result}")
                 print("Nenhum pacote foi instalado e nenhum script do projeto foi executado.")
                 continue
+            if command == "/online":
+                from .online_setup import first_run_setup, disable_provider, configured_worker, load_provider_config
+                subcommand = argument.casefold()
+                if subcommand == "setup":
+                    first_run_setup(force=True)
+                elif subcommand == "off":
+                    disable_provider()
+                    print("9Router desativado. O modo local permanece disponível.")
+                elif subcommand == "test":
+                    worker = configured_worker()
+                    if worker is None:
+                        print("9Router não configurado. Use /online setup.")
+                    else:
+                        print("Testando o 9Router (uma chamada será enviada ao modelo)...")
+                        print(worker("connection-test", "Responda somente: conexão Proton-9Router OK.", {}))
+                elif subcommand == "status":
+                    cfg = load_provider_config()
+                    print("9Router: " + ("ativado" if cfg.get("enabled") else "desativado"))
+                    print("Servidor: " + str(cfg.get("base_url", "não configurado")))
+                    print("Modelo: " + str(cfg.get("model", "não configurado")))
+                    print("Chave: " + ("configurada" if cfg.get("api_key") else "ausente"))
+                else:
+                    print("Uso: /online setup | test | status | off")
+                continue
             if command == "/task":
                 if not argument:
-                    print("Uso: /task descreva o que o Proton deve planejar")
+                    print("Uso: /task descreva o que o Proton deve executar")
                     continue
                 from .orchestration import OrchestrationPipeline
                 from .orchestration.console import format_task_plan
-                report = OrchestrationPipeline().run(argument)
-                print(format_task_plan(report))
-                print(paint("Plano criado; nenhum arquivo foi alterado e nenhuma tarefa foi executada.", YELLOW))
+                from .online_setup import configured_worker
+                online = configured_worker()
+                if online is None:
+                    report = OrchestrationPipeline().run(argument)
+                    print(format_task_plan(report))
+                    print(paint("Sem 9Router: somente planejamento; nenhum agente LLM executou a tarefa.", YELLOW))
+                else:
+                    from .orchestration.hybrid import HybridWorker, experimental_local_worker
+                    hybrid = HybridWorker(online, local=experimental_local_worker)
+                    report = OrchestrationPipeline(worker=hybrid).run(argument)
+                    print(format_task_plan(report))
+                    print("\nRESULTADOS DOS AGENTES")
+                    for group_name, outputs in (
+                        ("Locais/execução (com fallback online)", report.agent_outputs),
+                        ("Online/análise", report.analyst_outputs),
+                        ("Online/síntese", report.conversation_outputs),
+                    ):
+                        print("\n" + group_name + ":")
+                        for role, output in outputs.items():
+                            print("\n[" + role + "]\n" + output)
+                    print("\nStatus: " + report.status)
                 continue
             if command == "/evolve":
                 if not confirm("Iniciar neuroevolução local por 5 minutos? O aparelho pode aquecer e ficar lento."):
@@ -352,7 +401,7 @@ def main() -> None:
                         {"role": "assistant", "content": answer},
                     ])
                     del history[:-40]
-        except (ValueError, OSError, TimeoutError) as exc:
+        except (ValueError, OSError, TimeoutError, RuntimeError) as exc:
             print(paint(f"Erro: {exc}", RED))
 
 
