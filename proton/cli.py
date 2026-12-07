@@ -242,7 +242,12 @@ def main() -> None:
                 else:
                     from .orchestration.hybrid import HybridWorker, experimental_local_worker
                     hybrid = HybridWorker(online, local=experimental_local_worker)
-                    report = OrchestrationPipeline(worker=hybrid).run(argument, conversation_history=history)
+                    from .time_context import current_time_context
+                    report = OrchestrationPipeline(worker=hybrid).run(
+                        argument,
+                        conversation_history=history,
+                        environment_context={"clock": current_time_context()},
+                    )
                     print(format_task_plan(report))
                     print("\n◆ " + report.final_answer)
                     print("\nVerificação dos agentes:")
@@ -374,6 +379,23 @@ def main() -> None:
                 f"Data atual: {clock['weekday']}, {clock['date']}. "
                 f"Hora local: {clock['time']} ({clock['timezone']}, UTC{clock['utc_offset']})."
             )
+            time_question = any(term in prompt.casefold() for term in (
+                "que horas são", "que horas sao", "qual é a hora", "qual a hora",
+                "que dia é hoje", "que dia e hoje", "qual a data", "data de hoje",
+                "dia da semana",
+            ))
+            if time_question:
+                answer = (
+                    f"Agora são {clock['time']} ({clock['timezone']}, UTC{clock['utc_offset']}). "
+                    f"Hoje é {clock['weekday']}, {clock['date']}."
+                )
+                print(paint("◆ ", BLUE) + answer)
+                history.extend([
+                    {"role": "user", "content": prompt},
+                    {"role": "assistant", "content": answer},
+                ])
+                del history[:-40]
+                continue
             return_line = time_state["return_notice"]
             pending = time_state.get("pending_activity") or "que ia sair rapidinho"
             return_reply = f"Ué, você não tinha dito: '{pending}'? Já passou um tempão. O que aconteceu?" if return_line else ""
