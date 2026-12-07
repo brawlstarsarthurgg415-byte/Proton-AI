@@ -339,9 +339,20 @@ def main() -> None:
                 from .orchestration.console import format_task_plan
                 from .online_setup import configured_worker
                 mascot.set_state("plan")
+                def show_progress(stage: str) -> None:
+                    labels = {
+                        "agents": ("code", "Agentes executando tarefas"),
+                        "analysts": ("review", "Analistas revisando resultados"),
+                        "synthesis": ("plan", "Sintetizando a resposta"),
+                    }
+                    state, label = labels.get(stage, ("idle", "Trabalhando"))
+                    mascot.set_state(state)
+                    print(paint("◆ " + label + "...", BLUE))
                 online = configured_worker()
                 if online is None:
-                    report = OrchestrationPipeline().run(argument, effort=MODE_EFFORT[current_mode])
+                    report = OrchestrationPipeline().run(
+                        argument, effort=MODE_EFFORT[current_mode], progress=show_progress
+                    )
                     print(format_task_plan(report))
                     print(paint("Sem 9Router: somente planejamento; nenhum agente LLM executou a tarefa.", YELLOW))
                 else:
@@ -353,6 +364,7 @@ def main() -> None:
                         effort=MODE_EFFORT[current_mode],
                         conversation_history=history,
                         environment_context={"clock": current_time_context()},
+                        progress=show_progress,
                     )
                     print(format_task_plan(report))
                     print("\n◆ " + report.final_answer)
