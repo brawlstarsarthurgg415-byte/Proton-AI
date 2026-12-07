@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import select
 import sys
+import threading
 from pathlib import Path
 
 from .agent_tools import Workspace
@@ -123,6 +124,13 @@ def main() -> None:
     mascot.set_state("idle")
     from .online_setup import first_run_setup
     first_run_setup()
+
+    agent_approval_lock = threading.Lock()
+
+    def approve_agent_action(name: str, question: str) -> bool:
+        with agent_approval_lock:
+            print(paint(f"\\n[PERMISSÃO DO AGENTE: {name}]", YELLOW))
+            return confirm(question)
 
     def execute_tool(name: str, arguments: dict) -> str:
         if name == "list_files":
