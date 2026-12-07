@@ -1,19 +1,82 @@
-"""Small original animated mascot for the Proton terminal."""
+"""Original Proton pixel mascot, drawn inside the welcome panel."""
 from __future__ import annotations
 
 FRAMES = {
-    "idle": [" /\\_/\\ ", "( o.o ) ", " > ^ <  "],
-    "research": [" /\\_/\\ ", "( o.o )📖", " >📚<   "],
-    "download": [" /\\_/\\ ", "( o.o ) ", " /⬇\\   "],
-    "code": [" /\\_/\\ ", "( •.• ) ", " /⌨\\   "],
-    "test": [" /\\_/\\ ", "( o_o )✓", " /🧪\\   "],
-    "review": [" /\\_/\\ ", "(¬_¬ ) ", " /📋\\   "],
-    "plan": [" /\\_/\\ ", "( •.• )💭", " /✎\\   "],
+    "idle": [
+        "      .----.      ",
+        "     / .--. \\     ",
+        "    | |o  o| |    ",
+        "    | | -- | |    ",
+        "     \\ '--' /     ",
+        "      '----'      ",
+        "       /||\\       ",
+        "      /_||_\\      ",
+    ],
+    "research": [
+        "      .----.      ",
+        "     / .--. \\     ",
+        "    | |o  o| |  ? ",
+        "    | | -- | |    ",
+        "     \\ '--' /     ",
+        "      '----'      ",
+        "       /||\\       ",
+        "      /_||_\\      ",
+    ],
+    "download": [
+        "      .----.      ",
+        "     / .--. \\     ",
+        "    | |o  o| |    ",
+        "    | | -- | |    ",
+        "     \\ '--' /     ",
+        "      '----'      ",
+        "       /||\\       ",
+        "       \\/         ",
+    ],
+    "code": [
+        "      .----.      ",
+        "     / .--. \\     ",
+        "    | |^  ^| |    ",
+        "    | | -- | |    ",
+        "     \\ '--' /     ",
+        "      '----'      ",
+        "      _/||\\_      ",
+        "     /_ || _\\     ",
+    ],
+    "test": [
+        "      .----.      ",
+        "     / .--. \\     ",
+        "    | |o  o| |  ✓ ",
+        "    | | -- | |    ",
+        "     \\ '--' /     ",
+        "      '----'      ",
+        "       /||\\       ",
+        "      /_||_\\      ",
+    ],
+    "review": [
+        "      .----.      ",
+        "     / .--. \\     ",
+        "    | |¬  ¬| |    ",
+        "    | | -- | |    ",
+        "     \\ '--' /     ",
+        "      '----'      ",
+        "       /||\\       ",
+        "      /_||_\\      ",
+    ],
+    "plan": [
+        "      .----.      ",
+        "     / .--. \\     ",
+        "    | |o  o| |  * ",
+        "    | | -- | |    ",
+        "     \\ '--' /     ",
+        "      '----'      ",
+        "       /||\\       ",
+        "      /_||_\\      ",
+    ],
 }
 
 
 class ProtonMascot:
-    """Mascot art is rendered inside the fixed Proton header, never over terminal text."""
+    """Mascot is rendered as ordinary terminal text inside the welcome panel."""
     def __init__(self, stream=None):
         self.state = "idle"
 
@@ -24,8 +87,6 @@ class ProtonMascot:
         return FRAMES[self.state]
 
     def render(self) -> None:
-        # Kept as a no-op for compatibility: drawing at absolute cursor coordinates
-        # caused the mascot to escape the HUD and overwrite scrolling terminal output.
         return None
 
     def close(self) -> None:
