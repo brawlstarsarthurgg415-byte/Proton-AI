@@ -199,7 +199,13 @@ class Workspace:
         if executable not in SAFE_COMMANDS:
             raise ValueError(f"Comando não permitido nesta versão: {executable}")
         if executable == "git" and (len(argv) < 2 or argv[1] not in {"status", "diff", "log", "branch"}):
-            raise ValueError("Por enquanto, Git só permite status, diff, log e branch.")
+            raise ValueError("Git permite status, diff, log, branch e, com confirmação, add/commit.")
+        if executable == "git" and argv[1] == "add" and argv[2:] != ["-A"]:
+            raise ValueError("Por segurança, Git só permite git add -A.")
+        if executable == "git" and argv[1] == "commit":
+            if len(argv) != 3 or argv[2] != "-m":
+                if len(argv) != 4 or argv[2] != "-m" or not argv[3].strip():
+                    raise ValueError("Use git commit -m \"mensagem\".")
         if executable == "git" and argv[1] == "branch" and len(argv) > 2 and argv[2] != "--show-current":
             raise ValueError("Por segurança, git branch só permite listar branches ou usar --show-current.")
         if executable == "cargo" and len(argv) > 1 and argv[1] not in {"test", "check", "build"}:
