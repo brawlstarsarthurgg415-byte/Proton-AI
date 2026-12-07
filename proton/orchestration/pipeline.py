@@ -82,8 +82,8 @@ class OrchestrationPipeline:
                 "persiste até um pedido de desculpas claro. Isso é personalidade simulada, não emoção real."
             ),
         }
-        # Run each stage concurrently, capped at three to protect phones
-        # and avoid flooding a local proxy/provider with nine requests.
+        # Concurrency follows the logical budget and the number of roles in each stage.
+        # The allocator leaves capacity for the phone UI and Android background work.
         workers = max(1, min(plan.budget.parallel_workers, max(len(plan.agent_assignments), 3)))
 
         def run_group(roles: tuple[str, ...], task: str, context: dict) -> dict[str, str]:
