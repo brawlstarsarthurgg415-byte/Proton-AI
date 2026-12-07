@@ -95,6 +95,39 @@ class Workspace:
                             return hits
         return hits
 
+    def preview_write_file(self, value: str, content: str) -> str:
+        """Return a unified diff without changing the workspace."""
+        path = self.resolve(value)
+        if path == self.root or (path.exists() and not path.is_file()):
+            raise ValueError("Escolha um caminho de arquivo válido.")
+        if path.exists() and path.stat().st_size > MAX_READ_BYTES:
+            raise ValueError("Arquivo grande demais para edição segura (limite de 160 KB).")
+        try:
+            old = path.read_text(encoding="utf-8") if path.exists() else ""
+        except (OSError, UnicodeDecodeError) as exc:
+            raise ValueError("O arquivo atual não pôde ser lido como texto UTF-8.") from exc
+        diff = "".join(difflib.unified_diff(
+            old.splitlines(keepends=True), content.splitlines(keepends=True),
+            fromfile=f"a/{path.relative_to(self.root)}",
+            tofile=f"b/{path.relative_to(self.root)}",
+        ))
+        return diff or "(sem diferenças)"
+
+    def apply_proposed_write(self, value: str, content: str, expected_current: str | None) -> tuple[Path, str]:
+        """Apply a reviewed proposal only if the file still matches the preview snapshot."""
+        path = self.resolve(value)
+        if path == self.root or (path.exists() and not path.is_file()):
+            raise ValueError("Escolha um caminho de arquivo válido.")
+        try:
+            current = path.read_text(encoding="utf-8") if path.is_file() else None
+        except (OSError, UnicodeDecodeError) as exc:
+            raise ValueError("O arquivo atual não pôde ser validado como texto UTF-8.") from exc
+        if current != expected_current:
+            raise ValueError("O arquivo mudou desde a prévia. Gere uma nova prévia antes de aplicar.")
+        preview = self.preview_write_file(value, content)
+        saved, _ = self.write_file(value, content)
+        return saved, preview
+
     def write_file(self, value: str, content: str) -> tuple[Path, str]:
         path = self.resolve(value)
         if path == self.root:
