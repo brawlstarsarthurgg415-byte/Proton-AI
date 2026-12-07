@@ -56,6 +56,7 @@ HELP = """PROTON AGENT — COMANDOS
   /plan <objetivo>      escolhe entre três estratégias ou uma personalizada
   /mode <modo>          fraco | normal | medio | alto | max
   /agents               mostra os papéis e o estado da orquestração
+  /workspace             mostra ou troca a área isolada de trabalho
   /search <pergunta>    pesquisa na internet e mostra as fontes
   /wiki <assunto>       pesquisa na Wikipédia
   /download URL arquivo baixa um arquivo HTTPS para o workspace após confirmação
@@ -105,6 +106,7 @@ def main() -> None:
     except (ImportError, OSError):
         pass
 
+    default_workspace = Path.home() / ".local" / "share" / "proton" / "workspace"
     workspace = Workspace()
     proton = Proton()
     learning = LearningPipeline(proton.memory)
@@ -213,6 +215,25 @@ def main() -> None:
                 else:
                     current_mode = normalize_mode(argument)
                     print(f"Modo alterado para {current_mode}.")
+                continue
+            if command == "/workspace":
+                if not argument:
+                    print(f"Workspace atual: {workspace.root}")
+                    print("Use /workspace sandbox ou /workspace personal /caminho/confirmado")
+                elif argument.casefold() == "sandbox":
+                    workspace.root = default_workspace.expanduser().resolve()
+                    workspace.root.mkdir(parents=True, exist_ok=True)
+                    print(f"Workspace isolado ativado: {workspace.root}")
+                elif argument.casefold().startswith("personal "):
+                    requested = Path(argument.partition(" ")[2]).expanduser().resolve()
+                    if not confirm(f"Permitir que os agentes acessem esta pasta como workspace: {requested}?"):
+                        print("Acesso pessoal não autorizado.")
+                    else:
+                        requested.mkdir(parents=True, exist_ok=True)
+                        workspace.root = requested
+                        print(f"Workspace autorizado: {workspace.root}")
+                else:
+                    print("Uso: /workspace | /workspace sandbox | /workspace personal /caminho")
                 continue
             if command == "/agents":
                 print("AGENTES — 3 executores, 3 analistas e 3 sintetizadores")
@@ -353,7 +374,12 @@ def main() -> None:
                     local_checkpoint = Path(__file__).resolve().parent.parent / "checkpoints" / "proton-evolved.pt"
                     if local_checkpoint.is_file():
                         from .orchestration.hybrid import experimental_local_worker
-                        report = OrchestrationPipeline(worker=experimental_local_worker).run(
+                        from .tool_runtime import AgentToolRuntime
+                        def approve_agent_action(name: str, question: str) -> bool:
+                            print(paint(f"\n[PERMISSÃO DO AGENTE: {name}]", YELLOW))
+                            return confirm(question)
+                        local_runtime = AgentToolRuntime(experimental_local_worker, workspace, approve_agent_action)
+                        report = OrchestrationPipeline(worker=local_runtime).run(
                             argument, effort=MODE_EFFORT[current_mode], progress=show_progress,
                             agent_count=3,
                         )
@@ -368,7 +394,13 @@ def main() -> None:
                         print(paint("Sem modelo local ou 9Router: somente planejamento; nenhuma execução foi simulada.", YELLOW))
                 else:
                     from .orchestration.hybrid import HybridWorker, experimental_local_worker
-                    hybrid = HybridWorker(online, local=experimental_local_worker)
+                    from .tool_runtime import AgentToolRuntime
+                    def approve_agent_action(name: str, question: str) -> bool:
+                        print(paint(f"\n[PERMISSÃO DO AGENTE: {name}]", YELLOW))
+                        return confirm(question)
+                    online_runtime = AgentToolRuntime(online, workspace, approve_agent_action)
+                    local_runtime = AgentToolRuntime(experimental_local_worker, workspace, approve_agent_action)
+                    hybrid = HybridWorker(online_runtime, local=local_runtime)
                     from .time_context import current_time_context
                     report = OrchestrationPipeline(worker=hybrid).run(
                         argument,
