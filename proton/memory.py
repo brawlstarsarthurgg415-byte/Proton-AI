@@ -5,6 +5,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+import re
+from collections import Counter
 
 DEFAULT_PATH = Path("data/knowledge.json")
 
@@ -46,3 +48,18 @@ class Memory:
 
     def all(self) -> list[dict[str, Any]]:
         return self._read()
+
+    def search(self, query: str, limit: int = 8) -> list[dict[str, Any]]:
+        """Retrieve relevant shared lessons with their source and date intact."""
+        tokens = Counter(re.findall(r"[\wÀ-ÿ]+", query.casefold()))
+        if not tokens:
+            return []
+        ranked: list[tuple[int, dict[str, Any]]] = []
+        for item in self._read():
+            content = str(item.get("text", ""))
+            words = Counter(re.findall(r"[\wÀ-ÿ]+", content.casefold()))
+            score = sum(min(count, words[word]) for word, count in tokens.items())
+            if score:
+                ranked.append((score, item))
+        ranked.sort(key=lambda pair: (pair[0], str(pair[1].get("created_at", ""))), reverse=True)
+        return [item for _, item in ranked[:max(1, limit)]]
