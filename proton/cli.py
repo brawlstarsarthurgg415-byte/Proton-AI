@@ -883,6 +883,12 @@ def main() -> None:
                             "collective_memory": proton.memory.search(prompt, limit=5),
                         },
                     )
+                    candidate = answer.strip()
+                    if candidate.startswith("{") and '"task"' in candidate and '"context"' in candidate:
+                        raise RuntimeError(
+                            "O modelo devolveu o JSON interno da solicitação em vez de responder. "
+                            "Verifique o modelo selecionado no 9Router."
+                        )
                 except (OSError, RuntimeError, ValueError, TimeoutError) as exc:
                     print(paint(f"Modelo online indisponível: {exc}", YELLOW))
                     answer = None
