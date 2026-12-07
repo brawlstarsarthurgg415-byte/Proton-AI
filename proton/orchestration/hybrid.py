@@ -25,7 +25,16 @@ class HybridWorker:
             try:
                 result = self.local(role, task, context)
                 if result and result.strip():
-                    return result.strip()
+                    candidate = result.strip()
+                    # The tiny experimental checkpoint often echoes its prompt/JSON.
+                    # Treat that as unavailable and use the configured online worker.
+                    looks_like_echo = (
+                        candidate.startswith("{") or candidate.startswith("[")
+                        or '"task"' in candidate[:500]
+                        or task[:80].casefold() in candidate[:300].casefold()
+                    )
+                    if not looks_like_echo:
+                        return candidate
             except (ImportError, OSError, RuntimeError, ValueError, KeyError):
                 pass
         return self.online(role, task, context)
