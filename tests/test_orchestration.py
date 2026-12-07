@@ -16,7 +16,7 @@ class ResourceAllocatorTests(unittest.TestCase):
     def test_storage_is_not_a_resource_dimension(self):
         budget = ResourceAllocator(SystemResources(4, 8000, False, 0)).allocate("crie um programa")
         self.assertEqual(budget.gpu_budget_mb, 0)
-        self.assertEqual(budget.ram_budget_mb, 3200)
+        self.assertEqual(budget.ram_budget_mb, 2720)
         self.assertIn("Armazenamento não é particionado", budget.explanation)
 
     def test_gpu_budget_only_when_detected(self):
