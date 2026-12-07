@@ -174,3 +174,48 @@ def download_to_workspace(url: str, destination: str, workspace) -> str:
         if os.path.exists(temporary):
             os.unlink(temporary)
     return f"Arquivo baixado para {target.relative_to(workspace.root)} ({len(data)} bytes). Não foi executado."
+
+
+class _PageText(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.title_parts: list[str] = []
+        self.text_parts: list[str] = []
+        self.in_title = False
+        self.skip_depth = 0
+    def handle_starttag(self, tag, attrs):
+        if tag == "title":
+            self.in_title = True
+        if tag in {"script", "style", "noscript", "svg"}:
+            self.skip_depth += 1
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self.in_title = False
+        if tag in {"script", "style", "noscript", "svg"} and self.skip_depth:
+            self.skip_depth -= 1
+    def handle_data(self, data):
+        if self.skip_depth:
+            return
+        clean = re.sub(r"\\s+", " ", data).strip()
+        if not clean:
+            return
+        if self.in_title:
+            self.title_parts.append(clean)
+        else:
+            self.text_parts.append(clean)
+
+
+def read_web_page(url: str, max_chars: int = 8000) -> dict[str, str]:
+    """Read visible text from one public HTTPS page; scripts are never executed."""
+    raw = _request(url).decode("utf-8", errors="replace")
+    parser = _PageText()
+    parser.feed(raw)
+    parsed = urllib.parse.urlparse(url)
+    title = " ".join(parser.title_parts).strip() or parsed.hostname or "Página sem título"
+    body = re.sub(r"\\s+", " ", " ".join(parser.text_parts)).strip()
+    return {
+        "title": title[:240],
+        "url": url,
+        "domain": parsed.hostname or "",
+        "text": body[:max(500, min(max_chars, 12000))],
+    }
