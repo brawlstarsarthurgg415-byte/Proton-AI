@@ -779,18 +779,32 @@ def main() -> None:
                     continue
                 memory_results = proton.ask(argument)
                 for item in memory_results:
-                    print(f"• Memória: {item['text']}  ({item['source']})")
+                    print(f"• Memória local: {item['text']}  ({item['source']})")
+                collective_results = []
+                try:
+                    from .collective import search_approved, sync
+                    try:
+                        sync()
+                    except (OSError, ValueError, TimeoutError, RuntimeError):
+                        pass  # A cópia local continua disponível sem internet.
+                    collective_results = search_approved(argument)
+                    for item in collective_results:
+                        sources = ", ".join(item.get("sources", []))
+                        print(f"• Conhecimento coletivo aprovado: {item.get('subject') or item['content']}")
+                        print(f"  Fonte(s): {sources or 'não informada'} | status: aprovado")
+                except (ImportError, OSError, ValueError) as exc:
+                    print(f"Memória coletiva indisponível: {exc}")
                 from .research_search import format_research_results, search_research_library
                 research_results = search_research_library(argument)
                 print(format_research_results(research_results))
-                if not research_results:
+                if not research_results and not collective_results:
                     try:
                         from .research_web import search_web, format_sources
                         print(format_sources(search_web(argument)))
                     except (OSError, ValueError, TimeoutError) as exc:
                         print(f"Pesquisa online indisponível: {exc}")
-                if not memory_results and not research_results:
-                    print('Ainda não encontrei isso. Use /wiki ou /search para pesquisar na internet.')
+                if not memory_results and not research_results and not collective_results:
+                    print('Ainda não encontrei isso. Não vou inventar: use /wiki ou /search para pesquisar na internet.')
                 continue
             if command == "/list":
                 items = proton.memory.all()
