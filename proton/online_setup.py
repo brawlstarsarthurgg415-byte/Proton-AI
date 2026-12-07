@@ -27,12 +27,18 @@ def save_provider_config(base_url: str, model: str, api_key: str) -> None:
     if not api_key.strip():
         raise ValueError("A chave da API não pode ficar vazia.")
     CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"ninerouter": {
+    try:
+        payload = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
+    payload["ninerouter"] = {
         "enabled": True,
         "base_url": base_url.rstrip("/"),
         "model": model.strip() or "auto",
         "api_key": api_key.strip(),
-    }}
+    }
     temporary = CONFIG_PATH.with_suffix(".tmp")
     temporary.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     try:
@@ -48,7 +54,14 @@ def save_provider_config(base_url: str, model: str, api_key: str) -> None:
 
 def save_local_preference() -> None:
     CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-    CONFIG_PATH.write_text(json.dumps({"ninerouter": {"enabled": False}}, indent=2), encoding="utf-8")
+    try:
+        data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    data["ninerouter"] = {"enabled": False}
+    CONFIG_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     try:
         CONFIG_PATH.chmod(0o600)
     except OSError:
