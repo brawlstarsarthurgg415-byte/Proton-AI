@@ -1,82 +1,19 @@
-"""Original Proton pixel mascot, drawn inside the welcome panel."""
+"""Original small Proton cat mascot with task-specific expressions."""
 from __future__ import annotations
 
 FRAMES = {
-    "idle": [
-        "      .----.      ",
-        "     / .--. \\     ",
-        "    | |o  o| |    ",
-        "    | | -- | |    ",
-        "     \\ '--' /     ",
-        "      '----'      ",
-        "       /||\\       ",
-        "      /_||_\\      ",
-    ],
-    "research": [
-        "      .----.      ",
-        "     / .--. \\     ",
-        "    | |o  o| |  ? ",
-        "    | | -- | |    ",
-        "     \\ '--' /     ",
-        "      '----'      ",
-        "       /||\\       ",
-        "      /_||_\\      ",
-    ],
-    "download": [
-        "      .----.      ",
-        "     / .--. \\     ",
-        "    | |o  o| |    ",
-        "    | | -- | |    ",
-        "     \\ '--' /     ",
-        "      '----'      ",
-        "       /||\\       ",
-        "       \\/         ",
-    ],
-    "code": [
-        "      .----.      ",
-        "     / .--. \\     ",
-        "    | |^  ^| |    ",
-        "    | | -- | |    ",
-        "     \\ '--' /     ",
-        "      '----'      ",
-        "      _/||\\_      ",
-        "     /_ || _\\     ",
-    ],
-    "test": [
-        "      .----.      ",
-        "     / .--. \\     ",
-        "    | |o  o| |  ✓ ",
-        "    | | -- | |    ",
-        "     \\ '--' /     ",
-        "      '----'      ",
-        "       /||\\       ",
-        "      /_||_\\      ",
-    ],
-    "review": [
-        "      .----.      ",
-        "     / .--. \\     ",
-        "    | |¬  ¬| |    ",
-        "    | | -- | |    ",
-        "     \\ '--' /     ",
-        "      '----'      ",
-        "       /||\\       ",
-        "      /_||_\\      ",
-    ],
-    "plan": [
-        "      .----.      ",
-        "     / .--. \\     ",
-        "    | |o  o| |  * ",
-        "    | | -- | |    ",
-        "     \\ '--' /     ",
-        "      '----'      ",
-        "       /||\\       ",
-        "      /_||_\\      ",
-    ],
+    "idle": [" /\\_/\\ ", "( o.o ) ", " > ^ <  "],
+    "research": [" /\\_/\\ ", "( o.o ) ", " >📖<   "],
+    "download": [" /\\_/\\ ", "( o.o ) ", " >⬇<   "],
+    "code": [" /\\_/\\ ", "( •.• ) ", " >⌨<   "],
+    "test": [" /\\_/\\ ", "( o_o ) ", " >✓<   "],
+    "review": [" /\\_/\\ ", "( -.- ) ", " >📋<   "],
+    "plan": [" /\\_/\\ ", "( o.o ) ", " >✎<   "],
 }
 
 
 class ProtonMascot:
-    """Mascot is rendered as ordinary terminal text inside the welcome panel."""
+    """Compact cat mascot rendered inside the welcome panel."""
     def __init__(self, stream=None):
         self.state = "idle"
 
