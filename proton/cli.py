@@ -789,7 +789,7 @@ def main() -> None:
                 for report in reports:
                     print(f"[{'OK' if report.passed else 'ATENÇÃO'}] {report.name}: {report.message}")
                 if item:
-                    print(paint(f"Anotação {item['id']} salva na memória coletiva do Proton. Todos os agentes poderão consultá-la.", GREEN))
+                    print(paint(f"Anotação {item['id']} salva na memória privada do Proton.", GREEN))
                 else:
                     print("A anotação não passou pelas verificações locais.")
                 continue
@@ -887,6 +887,7 @@ def main() -> None:
             except (ImportError, OSError, RuntimeError, ValueError, TimeoutError) as exc:
                 print(paint(f"Pesquisa online não concluída: {exc}", YELLOW))
 
+            private_memory = proton.memory.search(prompt, limit=5)
             collective_memory = []
             try:
                 from .collective import search_approved, sync
@@ -920,6 +921,15 @@ def main() -> None:
                         f"HISTÓRICO DA CONVERSA:\n{conversation or '(início da conversa)'}\n"
                         f"PEDIDO ATUAL: {prompt}"
                     )
+                    if private_memory:
+                        private_text = "\n".join(
+                            f"- {item.get('text', '')} (origem: {item.get('source', 'local')})"
+                            for item in private_memory
+                        )
+                        task += (
+                            "\n\nMEMÓRIA PRIVADA DO USUÁRIO — contexto local, não compartilhe fora desta conversa; "
+                            "não trate como fato externo sem verificação:\n" + private_text
+                        )
                     if collective_memory:
                         collective_text = "\n".join(
                             f"- {item.get('subject') or item.get('content', '')} "
@@ -942,7 +952,7 @@ def main() -> None:
                             "original_message": prompt,
                             "history": history[-12:],
                             "sources": sources,
-                            "collective_memory": collective_memory,
+                            "private_memory": private_memory,\n                            "collective_memory": collective_memory,
                         },
                     )
                     candidate = answer.strip()
