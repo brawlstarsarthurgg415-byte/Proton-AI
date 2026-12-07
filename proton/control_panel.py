@@ -113,7 +113,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=="/api/status":
-            cfg=_read_config(); self.send_json(200,{"ok":True,"platform":"LOCAL · Proton","model":cfg.get("model",{}),"effort":cfg.get("effort","normal")}); return
+            cfg=_read_config(); self.send_json(200,{"ok":True,"platform":"LOCAL · Proton","model":cfg.get("model",{}),"effort":cfg.get("effort","normal"),"combo":cfg.get("combo","disabled")}); return
         if path=="/api/models":
             try:
                 from .online_setup import load_provider_config
@@ -205,7 +205,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg=_read_config(); cfg["effort"]=effort; _write_config(cfg); self.send_json(200,{"ok":True,"effort":effort}); return
             if path=="/api/settings/combo":
                 combo=str(data.get("combo","balanced"))
-                if combo not in {"balanced","developer","research","offline"}: raise ValueError("Combo inválido.")
+                if combo not in {"disabled","balanced","developer","research","offline"}: raise ValueError("Combo inválido.")
                 cfg=_read_config(); cfg["combo"]=combo; _write_config(cfg); self.send_json(200,{"ok":True,"combo":combo}); return
             if path=="/api/mcp/connect":
                 name=str(data.get("name","MCP server")).strip()[:80] or "MCP server"; url=_safe_url(data.get("url",""))
@@ -234,8 +234,8 @@ class Handler(BaseHTTPRequestHandler):
                 if selected not in ("auto","online","local") and isinstance(selected,str): model=selected
                 history=CHAT_HISTORY.setdefault(sid,[])
                 effort=cfg.get("effort","normal")
-                combo=cfg.get("combo","balanced")
-                combo_prompt={"balanced":"Combo Balanced: pesquise, raciocine e sintetize quando apropriado.","developer":"Combo Developer: priorize arquitetura, implementação, testes e revisão de código.","research":"Combo Research: priorize fontes, verificação de fatos e síntese.","offline":"Combo Offline: use apenas capacidades locais disponíveis e declare quando o modelo local não estiver configurado."}.get(combo,"")
+                combo=cfg.get("combo","disabled")
+                combo_prompt={"disabled":"","balanced":"Combo Balanced: pesquise, raciocine e sintetize quando apropriado.","developer":"Combo Developer: priorize arquitetura, implementação, testes e revisão de código.","research":"Combo Research: priorize fontes, verificação de fatos e síntese.","offline":"Combo Offline: use apenas capacidades locais disponíveis e declare quando o modelo local não estiver configurado."}.get(combo,"")
                 effort_prompt={"fraco":"Responda de forma direta e breve.","normal":"Use raciocínio equilibrado.","medio":"Analise alternativas e explique os passos relevantes.","alto":"Faça uma análise cuidadosa, verifique pressupostos e organize a resposta.","max":"Use o maior esforço de análise disponível; verifique consistência, casos extremos e incertezas."}[effort]
                 try:
                     skill_context=[]
