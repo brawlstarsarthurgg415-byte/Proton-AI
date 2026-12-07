@@ -69,8 +69,8 @@ def configured_worker():
     ))
 
 
-def first_run_setup() -> None:
-    if load_provider_config():
+def first_run_setup(force: bool = False) -> None:
+    if load_provider_config() and not force:
         return
     print("\nPROTON — CONFIGURAÇÃO INICIAL")
     print("Deseja habilitar agentes online pelo 9Router Proxy?")
