@@ -60,7 +60,7 @@ class OrchestrationPipeline:
             )
         return str(self.worker(role, task, context)).strip()
 
-    def run(self, goal: str, effort: int | None = None, conversation_history: list[dict[str, str]] | None = None) -> TaskReport:
+    def run(self, goal: str, effort: int | None = None, conversation_history: list[dict[str, str]] | None = None, environment_context: dict | None = None) -> TaskReport:
         budget = self.allocator.allocate(goal, effort=effort)
         plan = self.planner.plan(goal, budget)
         report = TaskReport(plan=plan, status="executing")
@@ -68,6 +68,7 @@ class OrchestrationPipeline:
             "plan": plan.to_dict(),
             "outputs": report.agent_outputs,
             "conversation_history": list(conversation_history or [])[-12:],
+            "environment_context": dict(environment_context or {}),
             "persona": (
                 "Proton: português brasileiro informal, direto e natural. Ajuste o tom ao contexto; "
                 "se o usuário estiver irritado, não ria nem use bordões. Se houver provocações repetidas, "
