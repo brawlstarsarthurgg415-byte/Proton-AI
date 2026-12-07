@@ -33,12 +33,12 @@ def _log(message: str) -> None:
     HOME.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).isoformat()
     with LOG_FILE.open("a", encoding="utf-8") as stream:
-        stream.write(f"[{stamp}] {message[:500]}\\n")
+        stream.write(f"[{stamp}] {message[:500]}\n")
 
 
 def _parse_payload(raw: str) -> dict[str, Any]:
     text = raw.strip()
-    text = re.sub(r"^\x60{3}(?:json)?\\s*|\\s*\x60{3}$", "", text, flags=re.I)
+    text = re.sub(r"^\x60{3}(?:json)?\s*|\s*\x60{3}$", "", text, flags=re.I)
     try:
         value = json.loads(text)
     except json.JSONDecodeError as exc:
@@ -74,14 +74,14 @@ def _validate_files(items: list[Any]) -> list[tuple[str, str]]:
             raise AfkProjectError("O projeto excedeu o limite de tamanho.")
         if path.suffix.lower() == ".js":
             blocked = re.search(
-                r"\\b(fetch|XMLHttpRequest|WebSocket|eval|Function|import|require)\\b|"
-                r"document\\.cookie|localStorage|sessionStorage|indexedDB",
+                r"\b(fetch|XMLHttpRequest|WebSocket|eval|Function|import|require)\b|"
+                r"document\.cookie|localStorage|sessionStorage|indexedDB",
                 content, re.I,
             )
             if blocked:
                 raise AfkProjectError("JavaScript com rede, carregamento dinâmico ou armazenamento foi bloqueado.")
         if path.suffix.lower() == ".html" and re.search(
-            r"<script[^>]+src\\s*=\\s*['\"]https?://|<link[^>]+href\\s*=\\s*['\"]https?://",
+            r"<script[^>]+src\s*=\s*['\"]https?://|<link[^>]+href\s*=\s*['\"]https?://",
             content, re.I,
         ):
             raise AfkProjectError("Recursos externos no HTML não são permitidos.")
@@ -98,8 +98,8 @@ def generate_once() -> Path:
         raise AfkProjectError("Configure o 9Router primeiro com /online setup.")
     task = (
         "Crie um mini-projeto web original, útil e divertido para abrir localmente no navegador. "
-        "Responda SOMENTE JSON válido no formato {\\\"title\\\":\\\"...\\\","
-        "\\\"files\\\":[{\\\"name\\\":\\\"index.html\\\",\\\"content\\\":\\\"...\\\"}]}. "
+        "Responda SOMENTE JSON válido no formato {\"title\":\"...\","
+        "\"files\":[{\"name\":\"index.html\",\"content\":\"...\"}]}. "
         "Inclua index.html e, se necessário, style.css, script.js e README.md. "
         "Máximo 5 arquivos e 10 KB por arquivo. Use apenas HTML/CSS/JS local; sem rede, "
         "sem bibliotecas externas, sem APIs externas, sem cookies, sem armazenamento persistente, "
@@ -124,8 +124,8 @@ def generate_once() -> Path:
         temporary.write_text(content, encoding="utf-8")
         temporary.replace(destination)
     (target / "PROTON-INFO.txt").write_text(
-        "Projeto criado automaticamente pelo Proton.\\n"
-        "Revise os arquivos antes de abrir. O Proton não executou este projeto.\\n",
+        "Projeto criado automaticamente pelo Proton.\n"
+        "Revise os arquivos antes de abrir. O Proton não executou este projeto.\n",
         encoding="utf-8",
     )
     return target
@@ -224,7 +224,7 @@ def main() -> None:
         elif args.command == "daemon":
             _daemon()
     except (AfkProjectError, OSError, RuntimeError, ValueError) as exc:
-        parser.exit(2, f"Erro: {exc}\\n")
+        parser.exit(2, f"Erro: {exc}\n")
 
 
 if __name__ == "__main__":
