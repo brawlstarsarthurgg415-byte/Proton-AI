@@ -357,6 +357,11 @@ def main() -> None:
                 print("Última resposta copiada.")
                 continue
             if command == "/memory":
+                if argument.strip() == "stats":
+                    items = proton.memory.all()
+                    print(f"Memória coletiva: {len(items)} lições compartilhadas entre agentes e sessões.")
+                    print("Use /learn <lição> para ensinar algo ao Proton e /ask <pergunta> para consultar.")
+                    continue
                 items = proton.memory.all()
                 if not items:
                     print("Memória local vazia.")
@@ -513,7 +518,7 @@ def main() -> None:
                 online_cfg = load_provider_config()
                 print("9Router: " + ("ativado" if online_cfg.get("enabled") else "não configurado"))
                 print(f"Modelo local: {'checkpoint encontrado' if local_checkpoint.is_file() else 'ainda não treinado'}")
-                print(f"Memória   : {len(proton.memory.all())} anotações")
+                print(f"Memória coletiva: {len(proton.memory.all())} lições")
                 print(f"Contexto  : {len(history)} mensagens nesta sessão")
                 print("Ferramentas: arquivos, busca e comandos permitidos")
                 print("Agente    : a IA pode selecionar ferramentas; escrita/terminal exigem confirmação")
@@ -591,7 +596,7 @@ def main() -> None:
                             experimental_local_worker, workspace, approve_agent_action,
                             max_tool_calls=tool_call_limit, event=agent_tool_event,
                         )
-                        report = OrchestrationPipeline(worker=local_runtime).run(
+                        report = OrchestrationPipeline(worker=local_runtime, memory=proton.memory).run(
                             argument, effort=MODE_EFFORT[current_mode], progress=show_progress,
                             agent_count=3,
                         )
@@ -599,7 +604,7 @@ def main() -> None:
                         print("\\n◆ " + report.final_answer)
                         print("Status: " + report.status)
                     else:
-                        report = OrchestrationPipeline().run(
+                        report = OrchestrationPipeline(memory=proton.memory).run(
                             argument, effort=MODE_EFFORT[current_mode], progress=show_progress
                         )
                         print(format_task_plan(report))
@@ -616,7 +621,7 @@ def main() -> None:
                     )
                     hybrid = HybridWorker(online_runtime, local=local_runtime)
                     from .time_context import current_time_context
-                    report = OrchestrationPipeline(worker=hybrid).run(
+                    report = OrchestrationPipeline(worker=hybrid, memory=proton.memory).run(
                         argument,
                         effort=MODE_EFFORT[current_mode],
                         conversation_history=history,
@@ -762,7 +767,7 @@ def main() -> None:
                 for report in reports:
                     print(f"[{'OK' if report.passed else 'ATENÇÃO'}] {report.name}: {report.message}")
                 if item:
-                    print(paint(f"Anotação {item['id']} salva na memória local.", GREEN))
+                    print(paint(f"Anotação {item['id']} salva na memória coletiva do Proton. Todos os agentes poderão consultá-la.", GREEN))
                 else:
                     print("A anotação não passou pelas verificações locais.")
                 continue
