@@ -150,6 +150,15 @@ cargo build --release
 ./target/release/proton help
 ```
 
+## 🧰 Onboarding e diagnóstico do projeto
+
+O agente oferece comandos inspirados nos fluxos de projeto do Claude Code:
+
+- `/init`: examina manifestos e a estrutura do workspace, cria `PROTON.md` com instruções editáveis e registra os comandos de validação para o agente. Se o arquivo já existir, pede autorização e cria backup antes de substituir.
+- `/doctor`: verifica Python, ferramentas básicas, manifestos de tecnologia, pasta de testes e limites do workspace. É somente leitura: não instala pacotes nem executa scripts do projeto.
+
+Esses comandos já funcionam sem um modelo de linguagem conectado. A geração autônoma de código, subagentes reais, hooks, MCP e sessões retomáveis continuam sendo etapas separadas de implementação.
+
 ## 🧭 Planejamento multiagente no terminal
 
 O comando `/task` classifica uma solicitação, calcula um orçamento lógico de recursos e mostra a divisão entre três agentes, três analistas e três sintetizadores:
