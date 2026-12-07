@@ -58,6 +58,21 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(report.status, "completed")
 
 
+    def test_max_mode_repeats_full_analyst_review_three_times(self):
+        calls = []
+        def worker(role, task, context):
+            calls.append((role, task, context))
+            return f"{role}: evidência verificada"
+        report = OrchestrationPipeline(
+            worker=worker,
+            allocator=ResourceAllocator(SystemResources(8, 16000)),
+        ).run("auditoria completa de segurança", effort=5)
+        analyst_calls = [item for item in calls if item[0].startswith("analyst-")]
+        self.assertEqual(len(analyst_calls), 9)
+        self.assertTrue(all("PEDIDO ORIGINAL" not in task or "auditoria completa" in task for _, task, _ in calls))
+        self.assertEqual(report.status, "completed")
+        self.assertEqual(len(report.analyst_outputs), 9)
+
     def test_conversation_history_and_persona_reach_all_agent_roles(self):
         seen = []
         history = [
