@@ -1,6 +1,7 @@
 """Proton terminal agent: compact HUD plus guarded project tools."""
 from __future__ import annotations
 
+import json
 import os
 import select
 import sys
