@@ -9,6 +9,7 @@ import difflib
 import hashlib
 import os
 import subprocess
+import time
 from pathlib import Path
 
 IGNORED_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", "target", ".proton-backups"}
@@ -107,7 +108,7 @@ class Workspace:
             backup_dir = self.root / ".proton-backups"
             backup_dir.mkdir(exist_ok=True)
             key = hashlib.sha256(str(path.relative_to(self.root)).encode("utf-8")).hexdigest()[:16]
-            backup_path = backup_dir / (key + ".bak")
+            backup_path = backup_dir / f"{key}_{time.time_ns()}.bak"
             backup_path.write_text(old, encoding="utf-8")
             backup = str(backup_path.relative_to(self.root))
         path.write_text(content, encoding="utf-8")
@@ -118,6 +119,42 @@ class Workspace:
             tofile=f"b/{path.relative_to(self.root)}",
         ))
         return path, (diff or "(sem diferenças)") + (f"\nBackup: {backup}" if backup else "")
+
+    def restore_latest_backup(self, value: str) -> tuple[Path, str]:
+        """Restore the newest saved version while preserving the current file as a recovery point."""
+        path = self.resolve(value)
+        if path == self.root or (path.exists() and not path.is_file()):
+            raise ValueError("Escolha um caminho de arquivo válido.")
+        relative = path.relative_to(self.root).as_posix()
+        key = hashlib.sha256(relative.encode("utf-8")).hexdigest()[:16]
+        backup_dir = self.root / ".proton-backups"
+        candidates = sorted(backup_dir.glob(f"{key}_*.bak")) if backup_dir.is_dir() else []
+        if not candidates:
+            raise ValueError("Nenhum backup anterior foi encontrado para esse arquivo.")
+        selected = candidates[-1]
+        try:
+            restored = selected.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            raise ValueError("O backup mais recente não pôde ser lido com segurança.") from exc
+        current = path.read_text(encoding="utf-8") if path.is_file() else None
+        if current is not None:
+            recovery = backup_dir / f"{key}_{time.time_ns()}_recovery.bak"
+            recovery.write_text(current, encoding="utf-8")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(path.name + ".proton-restore-tmp")
+        try:
+            temporary.write_text(restored, encoding="utf-8")
+            temporary.replace(path)
+        finally:
+            if temporary.exists():
+                temporary.unlink()
+        diff = "".join(difflib.unified_diff(
+            (current or "").splitlines(keepends=True),
+            restored.splitlines(keepends=True),
+            fromfile=f"a/{relative}",
+            tofile=f"b/{relative} (restaurado)",
+        ))
+        return path, diff or "(sem diferenças)"
 
     def run(self, command: str, timeout: int = 60) -> tuple[int, str]:
         import shlex
