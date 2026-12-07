@@ -146,6 +146,26 @@ def main() -> None:
                 return False
             return confirm(question)
 
+    def agent_tool_event(name: str, arguments: dict) -> None:
+        labels = {
+            "search_web": ("research", "Pesquisando na internet"),
+            "search_wikipedia": ("research", "Consultando a Wikipédia"),
+            "read_web_page": ("research", "Lendo uma página"),
+            "list_files": ("code", "Explorando arquivos"),
+            "read_file": ("code", "Lendo arquivo"),
+            "search_text": ("research", "Procurando no workspace"),
+            "download_file": ("download", "Preparando download"),
+            "write_file": ("code", "Preparando alteração"),
+            "run_command": ("test", "Preparando comando"),
+        }
+        state, label = labels.get(name, ("idle", "Trabalhando"))
+        mascot.set_state(state)
+        detail = ""
+        if name == "read_web_page":
+            from urllib.parse import urlparse
+            detail = " — " + (urlparse(str(arguments.get("url", ""))).hostname or "site")
+        print(paint("◆ " + label + detail + "...", BLUE))
+
     def execute_tool(name: str, arguments: dict) -> str:
         if name == "list_files":
             return "\n".join(workspace.list_files(str(arguments.get("path", ".")))) or "(pasta vazia)"
@@ -480,7 +500,7 @@ def main() -> None:
                         from .tool_runtime import AgentToolRuntime
                         local_runtime = AgentToolRuntime(
                             experimental_local_worker, workspace, approve_agent_action,
-                            max_tool_calls=tool_call_limit,
+                            max_tool_calls=tool_call_limit, event=agent_tool_event,
                         )
                         report = OrchestrationPipeline(worker=local_runtime).run(
                             argument, effort=MODE_EFFORT[current_mode], progress=show_progress,
@@ -499,11 +519,11 @@ def main() -> None:
                     from .orchestration.hybrid import HybridWorker, experimental_local_worker
                     from .tool_runtime import AgentToolRuntime
                     online_runtime = AgentToolRuntime(
-                        online, workspace, approve_agent_action, max_tool_calls=tool_call_limit
+                        online, workspace, approve_agent_action, max_tool_calls=tool_call_limit, event=agent_tool_event
                     )
                     local_runtime = AgentToolRuntime(
                         experimental_local_worker, workspace, approve_agent_action,
-                        max_tool_calls=tool_call_limit,
+                        max_tool_calls=tool_call_limit, event=agent_tool_event,
                     )
                     hybrid = HybridWorker(online_runtime, local=local_runtime)
                     from .time_context import current_time_context
