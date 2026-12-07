@@ -58,6 +58,7 @@ HELP = """PROTON AGENT — COMANDOS
   /write <arquivo>      cria/substitui arquivo após confirmação
   /run <comando>        executa um comando permitido após confirmação
   /diff                 mostra git diff
+  /undo <arquivo>       restaura o backup anterior após confirmação
   /ask <pergunta>       pesquisa na memória e na biblioteca de fontes
   /learn <texto>        salva uma anotação na memória
   /list                 lista conhecimentos salvos
@@ -259,6 +260,18 @@ def main() -> None:
                 code, output = workspace.run(argument)
                 print(output)
                 print(paint(f"Processo terminou com código {code}.", GREEN if code == 0 else RED))
+                continue
+            if command == "/undo":
+                if not argument:
+                    print("Uso: /undo caminho/do/arquivo")
+                    continue
+                target = workspace.resolve(argument)
+                if not confirm(f"Restaurar a versão anterior de {target}? O estado atual será preservado como recuperação."):
+                    print("Restauração cancelada.")
+                    continue
+                restored, diff = workspace.restore_latest_backup(argument)
+                print(paint(f"Versão anterior restaurada: {restored.relative_to(workspace.root)}", GREEN))
+                print(diff)
                 continue
             if command == "/diff":
                 code, output = workspace.run("git diff")
