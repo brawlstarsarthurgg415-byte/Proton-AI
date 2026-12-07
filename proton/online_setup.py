@@ -94,5 +94,14 @@ def first_run_setup(force: bool = False) -> None:
     base_url = input(f"Endereço do 9Router [{DEFAULT_BASE_URL}]: ").strip() or DEFAULT_BASE_URL
     model = input("Modelo do 9Router [auto]: ").strip() or "auto"
     api_key = getpass.getpass("Chave da API (não será exibida): ").strip()
-    save_provider_config(base_url, model, api_key)
-    print("Configuração salva com permissões privadas. Use /online test para testar a conexão.")
+    if not api_key:
+        save_local_preference()
+        print("Nenhuma chave informada; o Proton continuará no modo local.")
+        return
+    try:
+        save_provider_config(base_url, model, api_key)
+    except ValueError as exc:
+        save_local_preference()
+        print(f"Configuração não salva: {exc}. O modo local foi mantido.")
+        return
+    print("Configuração salva em arquivo local com permissão 0600. Use /online test para testar a conexão.")
