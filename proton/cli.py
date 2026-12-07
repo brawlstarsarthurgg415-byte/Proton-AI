@@ -33,19 +33,23 @@ def confirm(question: str) -> bool:
     return answer in {"s", "sim", "y", "yes"}
 
 
-def header(workspace: Workspace) -> None:
+def header(workspace: Workspace, mode: str = "normal", permission_mode: str = "manual") -> None:
     width = 58
     local_checkpoint = Path(__file__).resolve().parent.parent / "checkpoints" / "proton-evolved.pt"
-    if local_checkpoint.is_file():
-        model_label = "núcleo neural local experimental"
-    else:
-        model_label = "núcleo local ainda não treinado (API externa desativada)"
+    model_label = (
+        "núcleo neural local experimental" if local_checkpoint.is_file()
+        else "núcleo local experimental"
+    )
+    def line(value: str = "") -> None:
+        print(paint("│", BLUE) + " " + value[:width - 2].ljust(width - 2) + paint("│", BLUE))
     print(paint("╭" + "─" * width + "╮", BLUE))
-    print(paint("│", BLUE) + paint("  ◈ PROTON", BOLD + CYAN) + paint("  /  AGENT TERMINAL", DIM) + " " * 22 + paint("│", BLUE))
-    print(paint("│", BLUE) + f"  workspace  {workspace.root}"[:width].ljust(width) + paint("│", BLUE))
-    print(paint("│", BLUE) + f"  model      {model_label}".ljust(width) + paint("│", BLUE))
+    line(paint("◈ PROTON", BOLD + CYAN) + paint("  /  AGENT TERMINAL", DIM))
+    line("Workspace  " + str(workspace.root))
+    line("Modelo     " + model_label)
+    line("Modo       " + mode + "   ·   Permissões: " + permission_mode)
+    line()
     print(paint("╰" + "─" * width + "╯", BLUE))
-    print(paint("  Digite /help para comandos. Ações de escrita e terminal pedem confirmação.\n", DIM))
+    print(paint("  / para comandos · /plan para planejar · Ctrl+C para sair", DIM))
 
 
 HELP = """PROTON AGENT — COMANDOS
@@ -131,7 +135,7 @@ def main() -> None:
     mascot = ProtonMascot()
     current_mode = "normal"
     permission_mode = "manual"
-    header(workspace)
+    header(workspace, current_mode, permission_mode)
     mascot.set_state("idle")
     from .online_setup import first_run_setup
     first_run_setup()
@@ -237,7 +241,7 @@ def main() -> None:
                 history.clear()
                 if sys.stdout.isatty():
                     print("\033[2J\033[H", end="")
-                header(workspace)
+                header(workspace, current_mode, permission_mode)
                 mascot.set_state("idle")
                 continue
             if command == "/permissions":
