@@ -60,7 +60,7 @@ class OrchestrationPipeline:
             )
         return str(self.worker(role, task, context)).strip()
 
-    def run(self, goal: str, effort: int | None = None, conversation_history: list[dict[str, str]] | None = None, environment_context: dict | None = None) -> TaskReport:
+    def run(self, goal: str, effort: int | None = None, conversation_history: list[dict[str, str]] | None = None, environment_context: dict | None = None, progress: Callable[[str], None] | None = None) -> TaskReport:
         budget = self.allocator.allocate(goal, effort=effort)
         plan = self.planner.plan(goal, budget)
         report = TaskReport(plan=plan, status="executing")
@@ -98,9 +98,13 @@ class OrchestrationPipeline:
             "entregue achados concretos com fontes e não devolva JSON nem repita instruções. "
             "Explique o que conseguiu verificar e o que ficou pendente.\nPEDIDO ORIGINAL: " + goal
         )
+        if progress:
+            progress("agents")
         report.agent_outputs = run_group(plan.agent_assignments, agent_task, shared)
         review_context = {**shared, "agent_outputs": dict(report.agent_outputs)}
         review_rounds = 3 if plan.effort == 5 else (2 if plan.effort >= 4 else 1)
+        if progress:
+            progress("analysts")
         for round_number in range(1, review_rounds + 1):
             round_context = {
                 **review_context,
@@ -129,6 +133,8 @@ class OrchestrationPipeline:
             "analyst_outputs": dict(report.analyst_outputs),
             "review_rounds_completed": review_rounds,
         }
+        if progress:
+            progress("synthesis")
         report.conversation_outputs = run_group(
             plan.conversation_assignments,
             "Responda como o Proton no chat normal: português brasileiro informal, natural e direto. "
