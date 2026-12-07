@@ -58,6 +58,7 @@ HELP = """PROTON AGENT — COMANDOS
   /agents               mostra os papéis e o estado da orquestração
   /search <pergunta>    pesquisa na internet e mostra as fontes
   /wiki <assunto>       pesquisa na Wikipédia
+  /download URL arquivo baixa um arquivo HTTPS para o workspace após confirmação
   /online setup         configura ou altera o 9Router Proxy
   /online test          testa a conexão e o modelo online
   /online off           desativa o provedor online
@@ -215,6 +216,24 @@ def main() -> None:
                 print("Analistas: revisam evidências, requisitos, erros, riscos e testes.")
                 print("Modo:", current_mode, "| revisões completas:", 3 if current_mode == "max" else (2 if current_mode == "alto" else 1))
                 print("Execução real depende do adaptador de modelo e das ferramentas autorizadas.")
+                continue
+            if command == "/download":
+                url, separator, destination = argument.partition(" ")
+                if not separator or not url.startswith("https://") or not destination.strip():
+                    print("Uso: /download https://site/arquivo nome-do-arquivo")
+                    continue
+                if not confirm(f"Baixar {url} para dentro do workspace como {destination.strip()}?"):
+                    print("Download cancelado.")
+                    continue
+                try:
+                    from .research_web import download_to_workspace
+                    from .mascot import ProtonMascot
+                    mascot = ProtonMascot()
+                    mascot.set_state("download")
+                    print(download_to_workspace(url, destination.strip(), workspace))
+                    mascot.set_state("idle")
+                except (OSError, ValueError, TimeoutError) as exc:
+                    print(f"Download bloqueado ou falhou: {exc}")
                 continue
             if command == "/search" or command == "/wiki":
                 if not argument:
@@ -504,6 +523,28 @@ def main() -> None:
             except (ImportError, OSError, RuntimeError, ValueError):
                 answer = None
             if answer:
+                try:
+                    from .research_web import needs_online_research, search_web, search_wikipedia, format_sources
+                    if needs_online_research(prompt, answer):
+                        from .mascot import ProtonMascot
+                        mascot = ProtonMascot()
+                        mascot.set_state("research")
+                        sources = search_wikipedia(prompt) if "wikipedia" in prompt.casefold() or "wikipédia" in prompt.casefold() else search_web(prompt)
+                        if sources:
+                            source_text = format_sources(sources)
+                            from .online_setup import configured_worker
+                            online_researcher = configured_worker()
+                            if online_researcher is not None:
+                                answer = online_researcher(
+                                    "research-synthesizer",
+                                    "Responda à mensagem original usando as fontes abaixo. Separe fatos de incertezas, cite os links e não invente conteúdo.\nPEDIDO: " + prompt + "\nFONTES:\n" + source_text,
+                                    {"original_message": prompt, "sources": sources},
+                                )
+                            else:
+                                answer += "\n\n" + source_text
+                        mascot.set_state("idle")
+                except (ImportError, OSError, ValueError, TimeoutError, RuntimeError) as exc:
+                    print(paint(f"Pesquisa online não concluída: {exc}", YELLOW))
                 if return_reply:
                     answer = return_reply + " " + answer
                 print(paint("◆ ", BLUE) + answer)
