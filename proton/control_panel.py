@@ -197,7 +197,7 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/api/settings/model":
                 cfg=_read_config(); provider=str(data.get("provider","Automático"))[:100]; model=str(data.get("model","")).strip()[:200]
                 if model and not re.fullmatch(r"[A-Za-z0-9._:/@+-]+",model): raise ValueError("ID de modelo contém caracteres inválidos.")
-                cfg["model"]={"provider":provider,"id":model}; _write_config(cfg)
+                cfg["model"]={"provider":provider,"id":model}; cfg["combo"]="disabled"; _write_config(cfg)
                 self.send_json(200,{"ok":True}); return
             if path=="/api/settings/effort":
                 effort=str(data.get("effort","normal"))
@@ -206,7 +206,7 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/api/settings/combo":
                 combo=str(data.get("combo","balanced"))
                 if combo not in {"disabled","balanced","developer","research","offline"}: raise ValueError("Combo inválido.")
-                cfg=_read_config(); cfg["combo"]=combo; _write_config(cfg); self.send_json(200,{"ok":True,"combo":combo}); return
+                cfg=_read_config(); cfg["combo"]=combo; cfg["model"]={"provider":"Automático","id":""}; _write_config(cfg); self.send_json(200,{"ok":True,"combo":combo}); return
             if path=="/api/mcp/connect":
                 name=str(data.get("name","MCP server")).strip()[:80] or "MCP server"; url=_safe_url(data.get("url",""))
                 token=str(data.get("token",""))[:4096]
