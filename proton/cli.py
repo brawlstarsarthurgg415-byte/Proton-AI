@@ -170,6 +170,13 @@ EXEMPLOS
 
 
 def main() -> None:
+    # Start the local web control panel alongside the terminal session.
+    try:
+        from .control_panel import start_server
+        start_server()
+    except (OSError, RuntimeError) as exc:
+        print(paint('Painel web indisponível: ' + str(exc), YELLOW))
+
     # Check for a better published checkpoint before starting the chat.
     try:
         from .model_updates import update_model
