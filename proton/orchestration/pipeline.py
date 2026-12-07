@@ -7,6 +7,7 @@ from typing import Callable, Protocol
 
 from .planner import TaskPlan, TaskPlanner
 from .resources import ResourceAllocator
+from ..memory import Memory
 
 
 class Worker(Protocol):
@@ -47,10 +48,12 @@ class OrchestrationPipeline:
         worker: Worker | None = None,
         allocator: ResourceAllocator | None = None,
         planner: TaskPlanner | None = None,
+        memory: Memory | None = None,
     ) -> None:
         self.worker = worker
         self.allocator = allocator or ResourceAllocator()
         self.planner = planner or TaskPlanner()
+        self.memory = memory or Memory()
 
     def _call(self, role: str, task: str, context: dict) -> str:
         if self.worker is None:
@@ -64,13 +67,21 @@ class OrchestrationPipeline:
         budget = self.allocator.allocate(goal, effort=effort)
         plan = self.planner.plan(goal, budget, agent_count=agent_count)
         report = TaskReport(plan=plan, status="executing")
+        collective_memory = self.memory.search(goal, limit=8)
         shared = {
+            "collective_memory": collective_memory,
+            "collective_memory_policy": (
+                "Use estas lições compartilhadas como contexto auxiliar, não como fatos infalíveis. "
+                "Respeite origem e data; se houver conflito ou falta de evidência, verifique novamente. "
+                "Conhecimento novo só entra na memória quando o usuário o registra com /learn."
+            ),
             "plan": plan.to_dict(),
             "original_message": goal,
             "outputs": report.agent_outputs,
             "conversation_history": list(conversation_history or [])[-12:],
             "environment_context": dict(environment_context or {}),
             "role_briefs": {
+                "all_roles": "Consulte a memória coletiva quando for relevante. Ela é compartilhada por todos os agentes e sessões deste Proton; respeite a origem e não invente validação.",
                 "agents": "Você é um engenheiro sênior especialista. Transforme o pedido original em trabalho concreto; investigue, cite evidências, não ecoe prompts e entregue resultados verificáveis quando ferramentas autorizadas estiverem disponíveis.",
                 "analysts": "Você é revisor técnico sênior independente. Audite a resposta recebida contra o pedido original, procure lacunas, erros, contradições, riscos e testes ausentes. Não reescreva o pedido.",
                 "conversers": "Você é editor técnico. Sintetize os resultados e as revisões, informe limites e nunca invente execução."
