@@ -50,6 +50,8 @@ HELP = """PROTON AGENT — COMANDOS
   /help                 mostra esta ajuda
   /status               estado do agente e do workspace
   /task <objetivo>      classifica e mostra o plano multiagente (sem fingir execução)
+  /init                 analisa o projeto e cria/atualiza PROTON.md
+  /doctor               verifica o ambiente local sem executar scripts
   /files [pasta]        lista arquivos da pasta
   /read <arquivo>       lê um arquivo de texto
   /find <texto>         procura texto no projeto
@@ -159,6 +161,26 @@ def main() -> None:
                 print("Ferramentas: arquivos, busca e comandos permitidos")
                 print("Agente    : a IA pode selecionar ferramentas; escrita/terminal exigem confirmação")
                 print("Orquestração: planejamento multiagente disponível; execução LLM ainda não conectada")
+                continue
+            if command == "/init":
+                from .project_context import render_project_instructions
+                target = workspace.resolve("PROTON.md")
+                if target.exists() and not confirm("PROTON.md já existe. Substituir? Será criado um backup."):
+                    print("Cancelado; o arquivo existente foi preservado.")
+                    continue
+                content = render_project_instructions(workspace)
+                saved, diff = workspace.write_file("PROTON.md", content)
+                print(paint(f"Instruções do projeto salvas em {saved.name}.", GREEN))
+                print("Revise o arquivo e preencha objetivo, arquitetura e comandos de validação.")
+                if diff != "(sem diferenças)":
+                    print(diff[:5000])
+                continue
+            if command == "/doctor":
+                from .project_context import diagnose_workspace
+                print("PROTON DOCTOR — diagnóstico local somente leitura")
+                for label, result in diagnose_workspace(workspace):
+                    print(f"  {label}: {result}")
+                print("Nenhum pacote foi instalado e nenhum script do projeto foi executado.")
                 continue
             if command == "/task":
                 if not argument:
