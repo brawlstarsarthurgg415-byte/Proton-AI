@@ -396,7 +396,10 @@ def main() -> None:
                     print("Uso: /plan descreva o que deseja fazer")
                     continue
                 print("PROTON — ESCOLHA DE ESTRATÉGIA")
-                for option in strategies(argument):
+                from .online_setup import configured_worker
+                plan_worker = configured_worker()
+                plan_options = strategies(argument, plan_worker)
+                for option in plan_options:
                     print(f"  [{option.number}] {option.title} — {option.description}")
                 print("  [4] Personalizado — escreva suas próprias instruções")
                 print("Você pode combinar 1, 2 e 3 (ex.: 1,3).")
@@ -404,7 +407,9 @@ def main() -> None:
                 try:
                     selected = [int(part.strip()) for part in selection.split(",") if part.strip()]
                     custom = input("Instruções personalizadas: ").strip() if 4 in selected else ""
-                    planned_prompt = selected_strategy_prompt(argument, selected, custom)
+                    planned_prompt = selected_strategy_prompt(
+                        argument, selected, custom, available_strategies=plan_options
+                    )
                 except (ValueError, TypeError) as exc:
                     print(f"Plano cancelado: {exc}")
                     continue
