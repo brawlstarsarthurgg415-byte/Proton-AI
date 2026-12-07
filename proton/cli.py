@@ -214,9 +214,89 @@ def main() -> None:
                 print(HELP)
                 continue
             if command == "/clear":
+                history.clear()
                 if sys.stdout.isatty():
                     print("\033[2J\033[H", end="")
                 header(workspace)
+                mascot.set_state("idle")
+                continue
+            if command == "/permissions":
+                if argument.casefold() in {"plan", "manual"}:
+                    permission_mode = argument.casefold()
+                    print("Modo de permissões:", permission_mode)
+                else:
+                    print("Modo atual:", permission_mode)
+                    print("plan = somente leitura; manual = pedir confirmação para gravação, download e comandos.")
+                continue
+            if command == "/context":
+                chars = sum(len(item.get("content", "")) for item in history)
+                print(f"Mensagens nesta sessão: {len(history)}")
+                print(f"Caracteres no histórico: {chars}")
+                continue
+            if command == "/compact":
+                if not history:
+                    print("Não há histórico para compactar.")
+                    continue
+                try:
+                    from .online_setup import configured_worker
+                    compactor = configured_worker()
+                    if compactor:
+                        summary = compactor(
+                            "session-compactor",
+                            "Resuma fielmente a conversa em português, preservando decisões, arquivos, erros e pendências. Não invente.\n"
+                            + json.dumps(history, ensure_ascii=False),
+                            {"original_message": "Compactar histórico da sessão."},
+                        )
+                        history[:] = [{"role": "system", "content": "Resumo da sessão: " + summary}]
+                    else:
+                        history[:] = history[-6:]
+                    print("Histórico compactado.")
+                except (OSError, RuntimeError, ValueError) as exc:
+                    print(f"Não foi possível compactar: {exc}")
+                continue
+            if command == "/export":
+                if not history:
+                    print("Não há conversa para exportar.")
+                    continue
+                destination = "proton-session-export.json"
+                if not confirm(f"Exportar a conversa para {destination} no workspace?"):
+                    print("Exportação cancelada.")
+                    continue
+                saved, _ = workspace.write_file(destination, json.dumps(history, ensure_ascii=False, indent=2) + "\n")
+                print(f"Conversa exportada: {saved}")
+                continue
+            if command == "/copy":
+                if not history or history[-1].get("role") != "assistant":
+                    print("Ainda não há resposta para copiar.")
+                    continue
+                import shutil
+                import subprocess
+                clipboard = shutil.which("termux-clipboard-set")
+                if not clipboard:
+                    print("Instale/ative o Termux:API para usar /copy.")
+                    continue
+                subprocess.run([clipboard], input=history[-1]["content"], text=True, check=False)
+                print("Última resposta copiada.")
+                continue
+            if command == "/memory":
+                items = proton.memory.all()
+                if not items:
+                    print("Memória local vazia.")
+                for item in items:
+                    print(f"{item['id']}. {item['text']}")
+                continue
+            if command == "/model":
+                from .online_setup import load_provider_config, save_provider_config
+                config = load_provider_config()
+                if argument:
+                    if not config.get("enabled") or not config.get("api_key"):
+                        print("Configure o provedor primeiro com /online setup.")
+                    else:
+                        save_provider_config(str(config.get("base_url", "http://127.0.0.1:20128/v1")), argument, str(config["api_key"]))
+                        print("Modelo atualizado para:", argument)
+                else:
+                    print("Modelo online:", config.get("model", "não configurado"))
+                    print("Modelo local: checkpoint experimental")
                 continue
             if command == "/initiative":
                 choice = argument.casefold()
