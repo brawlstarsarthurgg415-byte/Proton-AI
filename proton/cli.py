@@ -471,8 +471,10 @@ def main() -> None:
                 command = "/task"
             if command in {"/plan", "/prompt"}:
                 if not argument:
-                    print("Uso: /plan descreva o que deseja fazer")
-                    continue
+                    argument = input("O que você quer planejar? ").strip()
+                    if not argument:
+                        print("Planejamento cancelado.")
+                        continue
                 from .online_setup import configured_worker
                 plan_worker = configured_worker()
                 plan_options = strategies(argument, plan_worker)
@@ -825,60 +827,96 @@ def main() -> None:
             return_line = time_state["return_notice"]
             pending = time_state.get("pending_activity") or "que ia sair rapidinho"
             return_reply = f"Ué, você não tinha dito: '{pending}'? Já passou um tempão. O que aconteceu?" if return_line else ""
+            answer = None
+            source_text = ""
+            sources = []
+            online_worker = None
             try:
-                from .generation import generate_local_reply
-                context = "\n".join(f"{item['role']}: {item['content']}" for item in history[-4:])
-                local_prompt = clock_line + "\n" + (return_line + "\n" if return_line else "") + (context + "\n" if context else "") + prompt
-                answer = generate_local_reply(local_prompt)
+                from .online_setup import configured_worker
+                online_worker = configured_worker()
             except (ImportError, OSError, RuntimeError, ValueError):
-                answer = None
-            if answer:
+                online_worker = None
+
+            # Research is triggered by the user's request itself, not by a guess
+            # based on a weak local model answer.
+            try:
+                from .research_web import needs_online_research, search_web, search_wikipedia, format_sources
+                research_requested = needs_online_research(prompt, None)
+                if research_requested:
+                    mascot.set_state("research")
+                    print(paint("◇ Pesquisando na internet...", CYAN))
+                    if any(term in prompt.casefold() for term in ("wikipedia", "wikipédia")):
+                        sources = search_wikipedia(prompt)
+                    else:
+                        sources = search_web(prompt)
+                    source_text = format_sources(sources)
+            except (ImportError, OSError, RuntimeError, ValueError, TimeoutError) as exc:
+                print(paint(f"Pesquisa online não concluída: {exc}", YELLOW))
+
+            if online_worker is not None:
                 try:
-                    from .research_web import needs_online_research, search_web, search_wikipedia, format_sources
-                    if needs_online_research(prompt, answer):
-                        mascot.set_state("research")
-                        # Keep an attributed local reference when the question is a knowledge gap.
-                        if any(term in prompt.casefold() for term in ("aprenda", "aprende", "estude", "pesquise", "pesquisa")):
-                            try:
-                                from .research import add_topic, research_pending
-                                add_topic(prompt[:160], reason="pesquisa automática solicitada durante a conversa")
-                                research_pending(max_topics=1, pages_per_topic=2, pause_seconds=0)
-                            except (ImportError, OSError, ValueError, RuntimeError):
-                                pass
-                        sources = search_wikipedia(prompt) if "wikipedia" in prompt.casefold() or "wikipédia" in prompt.casefold() else search_web(prompt)
-                        if sources:
-                            source_text = format_sources(sources)
-                            from .online_setup import configured_worker
-                            online_researcher = configured_worker()
-                            if online_researcher is not None:
-                                answer = online_researcher(
-                                    "research-synthesizer",
-                                    "Responda à mensagem original usando as fontes abaixo. Separe fatos de incertezas, cite os links e não invente conteúdo.\nPEDIDO: " + prompt + "\nFONTES:\n" + source_text,
-                                    {"original_message": prompt, "sources": sources},
-                                )
-                            else:
-                                answer += "\n\n" + source_text
-                        mascot.set_state("idle")
-                except (ImportError, OSError, ValueError, TimeoutError, RuntimeError) as exc:
-                    print(paint(f"Pesquisa online não concluída: {exc}", YELLOW))
-                if return_reply:
-                    answer = return_reply + " " + answer
-                print(paint("◆ ", BLUE) + answer)
-            else:
+                    mascot.set_state("review" if not sources else "research")
+                    print(paint("◇ Proton está analisando sua mensagem...", CYAN))
+                    conversation = "\\n".join(
+                        f"{item['role']}: {item['content']}" for item in history[-12:]
+                    )
+                    task = (
+                        "Responda em português brasileiro, de forma natural, útil e contextual. "
+                        "Pense cuidadosamente antes de responder, mas não revele raciocínio interno. "
+                        "Seja direto em cumprimentos simples e aprofundado em perguntas complexas.\\n"
+                        f"CONTEXTO DE DATA/HORA: {clock_line}\\n"
+                        f"HISTÓRICO DA CONVERSA:\\n{conversation or '(início da conversa)'}\\n"
+                        f"PEDIDO ATUAL: {prompt}"
+                    )
+                    if sources:
+                        task += (
+                            "\\n\\nPESQUISA WEB — use estas fontes como evidência, não invente fatos, "
+                            "distinga incerteza e cite os links:\\n" + source_text
+                        )
+                    answer = online_worker(
+                        "conversation-research" if sources else "conversation",
+                        task,
+                        {
+                            "original_message": prompt,
+                            "history": history[-12:],
+                            "sources": sources,
+                            "collective_memory": proton.memory.search(prompt, limit=5),
+                        },
+                    )
+                except (OSError, RuntimeError, ValueError, TimeoutError) as exc:
+                    print(paint(f"Modelo online indisponível: {exc}", YELLOW))
+                    answer = None
+
+            if not answer:
                 try:
-                    from .research_search import format_research_results, search_research_library
-                    research_results = search_research_library(prompt)
-                except (ImportError, OSError, ValueError):
-                    research_results = []
-                if research_results:
-                    answer = format_research_results(research_results)
-                    print(paint("◆ Biblioteca de pesquisa local (não é geração neural):", BLUE))
-                    print(answer)
+                    from .generation import generate_local_reply
+                    context = "\\n".join(
+                        f"{item['role']}: {item['content']}" for item in history[-4:]
+                    )
+                    local_prompt = clock_line + "\\n" + (return_line + "\\n" if return_line else "") + (context + "\\n" if context else "") + prompt
+                    answer = generate_local_reply(local_prompt)
+                except (ImportError, OSError, RuntimeError, ValueError):
+                    answer = None
+
+            if not answer:
+                if sources:
+                    answer = (
+                        "Consegui pesquisar, mas não há um modelo de linguagem configurado para "
+                        "analisar as fontes. Aqui estão os resultados para você conferir:\\n" + source_text
+                    )
+                elif online_worker is None:
+                    answer = (
+                        proton.chat(prompt)
+                        + "\\n\n[Modo local básico: configure o 9Router em /online setup "
+                        "para ativar respostas geradas por IA e análise aprofundada.]"
+                    )
                 else:
                     answer = proton.chat(prompt)
-                    if return_reply:
-                        answer = return_reply + " " + answer
-                    print(paint("◆ ", BLUE) + answer)
+
+            if return_reply:
+                answer = return_reply + " " + answer
+            mascot.set_state("idle")
+            print(paint("◆ ", BLUE) + answer)
             history.extend([
                 {"role": "user", "content": prompt},
                 {"role": "assistant", "content": answer},
