@@ -114,6 +114,9 @@ def main() -> None:
     from .initiative import InitiativeScheduler
     initiative = InitiativeScheduler(first_delay=60, repeat_delay=300)
     from .planning_modes import MODE_EFFORT, normalize_mode, strategies, selected_strategy_prompt
+    from .mascot import ProtonMascot
+    mascot = ProtonMascot()
+    mascot.set_state("idle")
     current_mode = "normal"
     header(workspace)
     from .online_setup import first_run_setup
@@ -227,8 +230,6 @@ def main() -> None:
                     continue
                 try:
                     from .research_web import download_to_workspace
-                    from .mascot import ProtonMascot
-                    mascot = ProtonMascot()
                     mascot.set_state("download")
                     print(download_to_workspace(url, destination.strip(), workspace))
                     mascot.set_state("idle")
@@ -240,8 +241,6 @@ def main() -> None:
                     print("Uso: /search assunto | /wiki assunto")
                     continue
                 from .research_web import search_web, search_wikipedia, format_sources
-                from .mascot import ProtonMascot
-                mascot = ProtonMascot()
                 mascot.set_state("research")
                 try:
                     found = search_wikipedia(argument) if command == "/wiki" else search_web(argument)
@@ -339,8 +338,6 @@ def main() -> None:
                 from .orchestration import OrchestrationPipeline
                 from .orchestration.console import format_task_plan
                 from .online_setup import configured_worker
-                from .mascot import ProtonMascot
-                mascot = ProtonMascot()
                 mascot.set_state("plan")
                 online = configured_worker()
                 if online is None:
@@ -526,8 +523,6 @@ def main() -> None:
                 try:
                     from .research_web import needs_online_research, search_web, search_wikipedia, format_sources
                     if needs_online_research(prompt, answer):
-                        from .mascot import ProtonMascot
-                        mascot = ProtonMascot()
                         mascot.set_state("research")
                         sources = search_wikipedia(prompt) if "wikipedia" in prompt.casefold() or "wikipédia" in prompt.casefold() else search_web(prompt)
                         if sources:
@@ -570,6 +565,7 @@ def main() -> None:
             del history[:-40]
         except (ValueError, OSError, TimeoutError, RuntimeError) as exc:
             print(paint(f"Erro: {exc}", RED))
+    mascot.close()
 
 
 if __name__ == "__main__":
