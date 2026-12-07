@@ -19,6 +19,17 @@ class AfkProjectTests(unittest.TestCase):
                 {"name":"script.js","content":"fetch('https://example.org')"},
             ])
 
+    def test_rejects_inline_html_script(self):
+        with self.assertRaises(AfkProjectError):
+            _validate_files([{"name":"index.html","content":"<script>alert(1)</script>"}])
+
+    def test_allows_only_local_script_file_reference(self):
+        files = _validate_files([
+            {"name":"index.html","content":'<script src="script.js"></script>'},
+            {"name":"script.js","content":"document.body.textContent = 'ok';"},
+        ])
+        self.assertEqual(len(files), 2)
+
     def test_requires_index_html(self):
         with self.assertRaises(AfkProjectError):
             _validate_files([{"name":"README.md","content":"demo"}])
