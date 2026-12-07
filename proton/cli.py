@@ -548,6 +548,14 @@ def main() -> None:
                     from .research_web import needs_online_research, search_web, search_wikipedia, format_sources
                     if needs_online_research(prompt, answer):
                         mascot.set_state("research")
+                        # Keep an attributed local reference when the question is a knowledge gap.
+                        if any(term in prompt.casefold() for term in ("aprenda", "aprende", "estude", "pesquise", "pesquisa")):
+                            try:
+                                from .research import add_topic, research_pending
+                                add_topic(prompt[:160], reason="pesquisa automática solicitada durante a conversa")
+                                research_pending(max_topics=1, pages_per_topic=2, pause_seconds=0)
+                            except (ImportError, OSError, ValueError, RuntimeError):
+                                pass
                         sources = search_wikipedia(prompt) if "wikipedia" in prompt.casefold() or "wikipédia" in prompt.casefold() else search_web(prompt)
                         if sources:
                             source_text = format_sources(sources)
