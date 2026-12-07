@@ -80,11 +80,17 @@ def _validate_files(items: list[Any]) -> list[tuple[str, str]]:
             )
             if blocked:
                 raise AfkProjectError("JavaScript com rede, carregamento dinâmico ou armazenamento foi bloqueado.")
-        if path.suffix.lower() == ".html" and re.search(
-            r"<script[^>]+src\s*=\s*['\"]https?://|<link[^>]+href\s*=\s*['\"]https?://",
-            content, re.I,
+        if path.suffix.lower() == ".html":
+            script_tags = re.findall(r"<script\b[^>]*>", content, re.I)
+            for tag in script_tags:
+                if not re.fullmatch(r"""<script\s+src\s*=\s*(['"])script\.js\1\s*>""", tag, re.I):
+                    raise AfkProjectError("Scripts inline ou referências de script fora de script.js foram bloqueados.")
+            if re.search(r"https?://|<iframe|<object|<embed", content, re.I):
+                raise AfkProjectError("Recursos externos e conteúdo incorporado não são permitidos.")
+        if path.suffix.lower() == ".css" and re.search(
+            r"https?://|@import|url\s*\(", content, re.I,
         ):
-            raise AfkProjectError("Recursos externos no HTML não são permitidos.")
+            raise AfkProjectError("CSS com recursos externos foi bloqueado.")
         output.append((name, content))
     if "index.html" not in seen:
         raise AfkProjectError("O projeto web precisa incluir index.html.")
