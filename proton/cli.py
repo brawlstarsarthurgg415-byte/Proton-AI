@@ -359,7 +359,7 @@ def main() -> None:
             if command == "/memory":
                 if argument.strip() == "stats":
                     items = proton.memory.all()
-                    print(f"Memória coletiva: {len(items)} lições compartilhadas entre agentes e sessões.")
+                    print(f"Memória privada: {len(items)} anotações locais.")
                     print("Use /learn <lição> para ensinar algo ao Proton e /ask <pergunta> para consultar.")
                     continue
                 items = proton.memory.all()
@@ -421,10 +421,30 @@ def main() -> None:
                     print("Uso: /workspace | /workspace sandbox | /workspace personal /caminho")
                 continue
             if command == "/agents":
-                print("AGENTES — 3 executores, 3 analistas e 3 sintetizadores")
-                print("Analistas: revisam evidências, requisitos, erros, riscos e testes.")
-                print("Modo:", current_mode, "| revisões completas:", 3 if current_mode == "max" else (2 if current_mode == "alto" else 1))
-                print("Execução real depende do adaptador de modelo e das ferramentas autorizadas.")
+                from .online_setup import load_provider_config, save_agent_model, CONFIG_PATH
+                from .agent_models import render_agent_roster
+                if argument:
+                    parts = argument.split()
+                    if len(parts) == 3 and parts[0].casefold() == "model":
+                        role, model_id = parts[1], parts[2]
+                        try:
+                            save_agent_model(role, model_id)
+                            print(f"Modelo de {role} atualizado para {model_id}.")
+                        except ValueError as exc:
+                            print(f"Não foi possível alterar o modelo: {exc}")
+                    else:
+                        print("Uso: /agents | /agents model <agente> <id-do-modelo|auto>")
+                    continue
+                provider = load_provider_config()
+                try:
+                    stored = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+                    agent_models = stored.get("agent_models", {}) if isinstance(stored, dict) else {}
+                except (OSError, ValueError):
+                    agent_models = {}
+                print(render_agent_roster(provider, agent_models))
+                print("9Router:", "configurado" if provider.get("enabled") else "não configurado")
+                print("Memória privada do usuário:", proton.memory.path)
+                print("Modelos por agente são seleções independentes; pesos próprios ainda não foram treinados.")
                 continue
             if command == "/download":
                 url, separator, destination = argument.partition(" ")
@@ -576,7 +596,7 @@ def main() -> None:
                     continue
                 from .orchestration import OrchestrationPipeline
                 from .orchestration.console import format_task_plan
-                from .online_setup import configured_worker
+                from .online_setup import configured_agent_worker
                 mascot.set_state("plan")
                 def show_progress(stage: str) -> None:
                     labels = {
@@ -588,7 +608,7 @@ def main() -> None:
                     mascot.set_state(state)
                     print(paint("◆ " + label + "...", BLUE))
                 tool_call_limit = {"fraco": 1, "normal": 2, "medio": 3, "alto": 4, "max": 6}[current_mode]
-                online = configured_worker()
+                online = configured_agent_worker()
                 if online is None:
                     local_checkpoint = Path(__file__).resolve().parent.parent / "checkpoints" / "proton-evolved.pt"
                     if local_checkpoint.is_file():
