@@ -235,16 +235,11 @@ def main() -> None:
                     hybrid = HybridWorker(online, local=experimental_local_worker)
                     report = OrchestrationPipeline(worker=hybrid).run(argument, conversation_history=history)
                     print(format_task_plan(report))
-                    print("\nRESULTADOS DOS AGENTES")
-                    for group_name, outputs in (
-                        ("Locais/execução (com fallback online)", report.agent_outputs),
-                        ("Online/análise", report.analyst_outputs),
-                        ("Online/síntese", report.conversation_outputs),
-                    ):
-                        print("\n" + group_name + ":")
-                        for role, output in outputs.items():
-                            print("\n[" + role + "]\n" + output)
-                    print("\nStatus: " + report.status)
+                    print("\n◆ " + report.final_answer)
+                    print("\nVerificação dos agentes:")
+                    for check, passed in report.checks.items():
+                        print(("  [OK] " if passed else "  [FALHOU] ") + check)
+                    print("Status: " + report.status)
                 continue
             if command == "/evolve":
                 if not confirm("Iniciar neuroevolução local por 5 minutos? O aparelho pode aquecer e ficar lento."):
