@@ -67,10 +67,10 @@ class ProtonMascot:
             art = frames[self._frame % len(frames)]
             self._frame = (self._frame + 1) % len(frames)
         col = max(62, width - 11)
-        self.stream.write("\\033[s")
+        self.stream.write("\033[s")
         for row, line in enumerate(art, 1):
-            self.stream.write(f"\\033[{row};{col}H\\033[2K{line}")
-        self.stream.write("\\033[u")
+            self.stream.write(f"\033[{row};{col}H\033[2K{line}")
+        self.stream.write("\033[u")
         self.stream.flush()
 
     def _animate(self) -> None:
