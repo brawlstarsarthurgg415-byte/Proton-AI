@@ -55,3 +55,12 @@ python -m unittest discover -s tests -p "test_orchestration.py" -v
 ```
 
 Todos os módulos atuais usam a biblioteca padrão do Python. O detector de GPU tenta consultar PyTorch de forma opcional; sua ausência não impede o planejamento.
+
+
+## Uso no terminal
+
+No terminal interativo, use `/task <objetivo>` para visualizar o esforço estimado, orçamento lógico e distribuição de papéis. Esse comando não modifica o workspace e não executa os papéis; ele é uma prévia auditável do plano. A implementação pode ser validada com:
+
+```bash
+python -m unittest discover -s tests -p "test_orchestration*.py" -v
+```
