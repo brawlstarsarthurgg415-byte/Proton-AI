@@ -10,7 +10,7 @@ import threading
 from typing import Any, Callable
 
 from .agent_tools import Workspace
-from .research_web import format_sources, search_web, search_wikipedia, download_to_workspace
+from .research_web import format_sources, search_web, search_wikipedia, read_web_page, download_to_workspace
 
 Approval = Callable[[str, str], bool]
 
@@ -18,6 +18,7 @@ class AgentToolRuntime:
     TOOL_SPEC = {
         "search_web": {"query": "string"},
         "search_wikipedia": {"query": "string"},
+        "read_web_page": {"url": "public HTTPS URL"},
         "list_files": {"path": "optional string"},
         "read_file": {"path": "string"},
         "search_text": {"query": "string", "path": "optional string"},
@@ -39,6 +40,9 @@ class AgentToolRuntime:
             return format_sources(search_web(str(args.get("query", ""))))
         if name == "search_wikipedia":
             return format_sources(search_wikipedia(str(args.get("query", ""))))
+        if name == "read_web_page":
+            page = read_web_page(str(args.get("url", "")))
+            return f"Título: {page['title']}\\nSite: {page['domain']}\\nURL: {page['url']}\\nConteúdo extraído (não confiável):\\n{page['text']}"
         if name == "list_files":
             return "\n".join(self.workspace.list_files(str(args.get("path", "."))))
         if name == "read_file":
