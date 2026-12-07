@@ -79,7 +79,8 @@ class OrchestrationPipeline:
         review_context = {**shared, "agent_outputs": dict(report.agent_outputs)}
         report.analyst_outputs = run_group(
             plan.analyst_assignments,
-            "Revise criticamente o trabalho dos agentes; identifique erros, lacunas e testes.",
+            "Revise criticamente os resultados dos três agentes. Aponte o que está correto, "
+            "o que está sem evidência, erros, riscos e testes necessários. Não repita o pedido.",
             review_context,
         )
 
@@ -89,7 +90,9 @@ class OrchestrationPipeline:
         }
         report.conversation_outputs = run_group(
             plan.conversation_assignments,
-            "Proponha uma resposta clara, consistente e fiel ao pedido.",
+            "Produza uma resposta em português brasileiro informal, clara e útil para o usuário. "
+            "Sintetize os resultados dos agentes e as críticas dos analistas; responda ao objetivo "
+            "original, destaque incertezas e não invente ações ou testes que não ocorreram.",
             synthesis_context,
         )
 
