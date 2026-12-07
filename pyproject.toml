@@ -20,6 +20,7 @@ proton-train = "proton.train:main"
 proton-collective = "proton.collective_cli:main"
 proton-research = "proton.research:main"
 proton-afk = "proton.afk_projects:main"
+proton-control = "proton.control_panel:main"
 
 [tool.setuptools.packages.find]
 include = ["proton*"]
