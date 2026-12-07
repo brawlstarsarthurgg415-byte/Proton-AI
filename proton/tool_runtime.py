@@ -89,7 +89,7 @@ class AgentToolRuntime:
         for _ in range(self.max_tool_calls):
             candidate = str(result).strip()
             if candidate.startswith("```"):
-                candidate = candidate.split("\\n", 1)[-1].rsplit("```", 1)[0].strip()
+                candidate = candidate.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
             try:
                 request = json.loads(candidate)
             except (TypeError, json.JSONDecodeError):
