@@ -311,6 +311,21 @@ O workflow **Proton autonomous research** também roda diariamente no GitHub Act
 
 **Limites importantes:** esta primeira etapa consulta somente a Wikipedia em português; não lê automaticamente todos os sites, livros ou PDFs. O conteúdo baixado é material de referência não verificado: não é tratado como verdade garantida, não executa instruções encontradas nos textos e não entra automaticamente no treinamento neural. Antes de treinar com uma fonte, é necessário verificar a informação, a licença e a qualidade, e manter exemplos de avaliação separados. Não existe uma forma realista de garantir que uma IA saiba literalmente tudo; o objetivo é ampliar o conhecimento de forma incremental, rastreável e corrigível.
 
+## 🧠 Grupo de agentes e memórias privadas
+
+O Proton mantém uma memória privada do usuário e arquivos de memória separados para cada agente. Os papéis de pesquisa, programação, raciocínio, checagem, revisão e síntese podem receber IDs de modelos independentes pelo 9Router.
+
+Comandos:
+```text
+/agents
+/agents model agent-2 <id-do-modelo>
+/agents model agent-2 auto
+/knowledge sync
+/knowledge status
+```
+
+A biblioteca open source baixa documentação oficial de projetos catalogados e com licença permissiva reconhecida; não baixa pesos ou datasets automaticamente. Consulte [docs/AGENT_GROUP_AND_MEMORY.md](docs/AGENT_GROUP_AND_MEMORY.md) para os limites e a arquitetura.
+
 ## 💤 Projetos durante a ausência (AFK)
 
 O comando `proton-afk` cria pequenos projetos web offline usando o provedor online configurado. Ele grava tudo exclusivamente em:
