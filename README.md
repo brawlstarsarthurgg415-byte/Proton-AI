@@ -311,6 +311,31 @@ O workflow **Proton autonomous research** também roda diariamente no GitHub Act
 
 **Limites importantes:** esta primeira etapa consulta somente a Wikipedia em português; não lê automaticamente todos os sites, livros ou PDFs. O conteúdo baixado é material de referência não verificado: não é tratado como verdade garantida, não executa instruções encontradas nos textos e não entra automaticamente no treinamento neural. Antes de treinar com uma fonte, é necessário verificar a informação, a licença e a qualidade, e manter exemplos de avaliação separados. Não existe uma forma realista de garantir que uma IA saiba literalmente tudo; o objetivo é ampliar o conhecimento de forma incremental, rastreável e corrigível.
 
+## 💤 Projetos durante a ausência (AFK)
+
+O comando `proton-afk` cria pequenos projetos web offline usando o provedor online configurado. Ele grava tudo exclusivamente em:
+
+```text
+~/.local/share/proton/afk-projects/
+```
+
+Use:
+
+```bash
+proton-afk once       # cria um projeto agora
+proton-afk start      # inicia o gerador em segundo plano
+proton-afk status     # verifica se o processo continua ativo
+proton-afk stop       # encerra o gerador
+```
+
+O gerador espera uma hora entre projetos e limita a três por dia. Ele aceita apenas arquivos web/texto pequenos, não executa o que cria e bloqueia vários recursos de rede e execução dinâmica. É necessário manter o 9Router acessível. Android/Termux pode encerrar processos em segundo plano por economia de bateria; portanto, `start` não garante funcionamento contínuo durante todo o período de ausência. Consulte `~/.local/share/proton/afk-projects.log` se algo falhar.
+
+## 🧠 Consulta da memória coletiva
+
+O comando `/ask` agora também tenta sincronizar o feed aprovado do repositório e procurar nele antes de recorrer à pesquisa web. A busca atual é por palavras-chave; ainda não é busca semântica por embeddings. Contribuições continuam passando por revisão: relatos pessoais e declarações de propriedade não viram fatos verificados nem entram no treinamento automaticamente.
+
+A arquitetura segue ideias públicas de bases de conhecimento RAG com rastreabilidade e memória compartilhada, sem copiar pesos ou código de outro projeto: [SAG](https://github.com/Zleap-AI/SAG) e [sqlite-memory](https://github.com/sqliteai/sqlite-memory). A integração atual é uma primeira etapa leve, adequada para testar no Termux; não é ainda o sistema vetorial/semântico completo desses projetos.
+
 ## 🌐 Rede coletiva de ensinamentos
 
 O módulo experimental `proton-collective` permite preparar contribuições locais, publicar propostas no GitHub, baixar um feed público aprovado e exportar lições selecionadas para o próximo treinamento neural.
