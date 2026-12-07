@@ -34,22 +34,22 @@ class BrazilianPersonality:
         if self._has(text, "foi mal", "desculpa", "perdão", "to brincando", "tô brincando"):
             if self.offended_turns:
                 self.offended_turns = 0
-                return "Suave, tá tudo certo KKKK. Vida que segue."
+                return "Tá perdoado, pô KKKK. A resenha continua!"
             return "Relaxa, pô. Tá de boa KKKK."
 
-        if any(term in text for term in ("você é feio", "tu é feio", "você é chato", "tu é chato", "seu idiota", "seu burro")):
+        if any(term in text for term in ("você é feio", "tu é feio", "você é chato", "tu é chato", "mó chato", "mo chato", "seu idiota", "seu burro")):
             self.offended_turns = 1
-            return "Aí tu pega pesado KKKKK. Qual foi, mano? 😂"
+            return "OLOCO KKKKK, isso foi uma ofensa, hein? Qual foi, mano? 😂"
 
         if self.offended_turns:
             self.offended_turns = 0
-            return "KKKK já passou, bora trocar ideia. Qual foi?"
+            return "KKKK já passou a ofensa, bora continuar a resenha. Qual foi?"
 
         # Saudações e checagem de como a pessoa está.
         if self._has(text, "oi", "olá", "ola", "opa", "salve", "eae", "eai", "hey") or any(
             phrase in text for phrase in ("e aí", "bom dia", "boa tarde", "boa noite", "fala proton", "fala aí")
         ):
-            return "E aí, meu parceiro! Tá de boa por aí? Qual é a boa?"
+            return "E aí, meu parceiro! Bora trocar uma resenha? Tá de boa por aí?"
         if any(phrase in text for phrase in ("tudo bem", "tudo bom", "como você tá", "como voce ta", "beleza")):
             return "Tô suave, na maciota 😎 E tu, tá de boa?"
         if self._has(text, "suave", "blz", "beleza", "tranquilo", "tranquila", "de boa"):
