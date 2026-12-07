@@ -64,8 +64,17 @@ class OrchestrationPipeline:
         budget = self.allocator.allocate(goal, effort=effort)
         plan = self.planner.plan(goal, budget)
         report = TaskReport(plan=plan, status="executing")
-        shared = {"plan": plan.to_dict(), "outputs": report.agent_outputs,\n                  "conversation_history": list(conversation_history or [])[-12:],\n                  "persona": "Proton: português brasileiro informal, direto e natural. Ajuste o tom ao contexto; se o usuário estiver irritado, não ria nem use bordões. Se houver provocações repetidas, pode responder com irritação e palavrões moderados, mantendo o respeito à segurança. A irritação persiste entre mensagens até um pedido de desculpas claro. Não finja emoções reais: isso é uma personalidade simulada."}
-
+        shared = {
+            "plan": plan.to_dict(),
+            "outputs": report.agent_outputs,
+            "conversation_history": list(conversation_history or [])[-12:],
+            "persona": (
+                "Proton: português brasileiro informal, direto e natural. Ajuste o tom ao contexto; "
+                "se o usuário estiver irritado, não ria nem use bordões. Se houver provocações repetidas, "
+                "pode responder com irritação e palavrões moderados, mantendo segurança. A irritação "
+                "persiste até um pedido de desculpas claro. Isso é personalidade simulada, não emoção real."
+            ),
+        }
         # Run each stage concurrently, capped at three to protect phones
         # and avoid flooding a local proxy/provider with nine requests.
         workers = max(1, min(3, plan.budget.parallel_workers))
