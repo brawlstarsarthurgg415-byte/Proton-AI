@@ -60,9 +60,9 @@ class OrchestrationPipeline:
             )
         return str(self.worker(role, task, context)).strip()
 
-    def run(self, goal: str, effort: int | None = None, conversation_history: list[dict[str, str]] | None = None, environment_context: dict | None = None, progress: Callable[[str], None] | None = None) -> TaskReport:
+    def run(self, goal: str, effort: int | None = None, conversation_history: list[dict[str, str]] | None = None, environment_context: dict | None = None, progress: Callable[[str], None] | None = None, agent_count: int = 3) -> TaskReport:
         budget = self.allocator.allocate(goal, effort=effort)
-        plan = self.planner.plan(goal, budget)
+        plan = self.planner.plan(goal, budget, agent_count=agent_count)
         report = TaskReport(plan=plan, status="executing")
         shared = {
             "plan": plan.to_dict(),
@@ -84,7 +84,7 @@ class OrchestrationPipeline:
         }
         # Run each stage concurrently, capped at three to protect phones
         # and avoid flooding a local proxy/provider with nine requests.
-        workers = max(1, min(3, plan.budget.parallel_workers))
+        workers = max(1, min(plan.budget.parallel_workers, max(len(plan.agent_assignments), 3)))
 
         def run_group(roles: tuple[str, ...], task: str, context: dict) -> dict[str, str]:
             with ThreadPoolExecutor(max_workers=min(workers, len(roles) or 1)) as pool:
@@ -151,7 +151,7 @@ class OrchestrationPipeline:
         )
         placeholder = self.worker is None
         report.checks = {
-            "three_agents_ran": len(report.agent_outputs) == 3,
+            "three_agents_ran": len(report.agent_outputs) >= 3,
             "three_analysts_ran": len(report.analyst_outputs) >= 3,
             "three_conversers_ran": len(report.conversation_outputs) == 3,
             "worker_adapter_connected": not placeholder,
