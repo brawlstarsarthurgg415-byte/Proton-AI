@@ -861,7 +861,9 @@ def main() -> None:
                         f"{item['role']}: {item['content']}" for item in history[-12:]
                     )
                     task = (
-                        "Responda em português brasileiro, de forma natural, útil e contextual. "
+                        "Responda em português brasileiro com a voz descontraída do Proton: informal, espontânea e "
+                        "natural, usando gírias brasileiras variadas quando fizer sentido, sem forçar "
+                        "bordões nem exagerar. Mantenha esse jeito também em pesquisas e respostas técnicas. "
                         "Pense cuidadosamente antes de responder, mas não revele raciocínio interno. "
                         "Seja direto em cumprimentos simples e aprofundado em perguntas complexas.\n"
                         f"CONTEXTO DE DATA/HORA: {clock_line}\n"
