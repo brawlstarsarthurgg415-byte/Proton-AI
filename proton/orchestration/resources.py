@@ -80,7 +80,7 @@ class ResourceAllocator:
         usable_cores = max(1, cores - 1) if cores > 2 else cores
         cpu_workers = max(1, min(usable_cores, 1 + (level - 1) * usable_cores // 4))
         ram = self.resources.ram_mb
-        ram_budget = int(ram * (0.10 + level * 0.08)) if ram else 0
+        ram_budget = round(ram * (0.10 + level * 0.08)) if ram else 0
         gpu_budget = int(self.resources.gpu_memory_mb * (0.10 + level * 0.10)) if self.resources.gpu_available else 0
         parallel = min(9, max(1, level + 1), cpu_workers * 3)
         labels = {1: "mínimo", 2: "leve", 3: "moderado", 4: "alto", 5: "máximo"}
