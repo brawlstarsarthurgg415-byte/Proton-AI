@@ -56,6 +56,15 @@ HELP = """PROTON AGENT — COMANDOS
   /task <objetivo>      executa os agentes locais/online configurados
   /plan <objetivo>      escolhe entre três estratégias ou uma personalizada
   /mode <modo>          fraco | normal | medio | alto | max
+  /effort <modo>        alias de /mode
+  /prompt <objetivo>    alias do planejador /plan
+  /permissions [plan|manual] controla aprovações de ferramentas
+  /context              mostra o contexto desta sessão
+  /compact              resume o histórico para liberar contexto
+  /export               exporta a conversa para o workspace
+  /copy                 copia a última resposta (Termux:API)
+  /model [nome]         mostra ou altera o modelo online configurado
+  /memory               mostra anotações salvas
   /agents               mostra os papéis e o estado da orquestração
   /workspace             mostra ou troca a área isolada de trabalho
   /search <pergunta>    pesquisa na internet e mostra as fontes
@@ -120,6 +129,7 @@ def main() -> None:
     from .mascot import ProtonMascot
     mascot = ProtonMascot()
     current_mode = "normal"
+    permission_mode = "manual"
     header(workspace)
     mascot.set_state("idle")
     from .online_setup import first_run_setup
@@ -130,6 +140,9 @@ def main() -> None:
     def approve_agent_action(name: str, question: str) -> bool:
         with agent_approval_lock:
             print(paint(f"\\n[PERMISSÃO DO AGENTE: {name}]", YELLOW))
+            if permission_mode == "plan":
+                print("Modo plan: ferramentas que alteram arquivos ou executam comandos estão bloqueadas.")
+                return False
             return confirm(question)
 
     def execute_tool(name: str, arguments: dict) -> str:
@@ -216,7 +229,7 @@ def main() -> None:
                 else:
                     print("Uso: /initiative on | off")
                 continue
-            if command == "/mode":
+            if command in {"/mode", "/effort"}:
                 if not argument:
                     print("Modo atual:", current_mode)
                     print("Disponíveis: fraco, normal, medio, alto, max")
@@ -277,7 +290,7 @@ def main() -> None:
                 finally:
                     mascot.set_state("idle")
                 continue
-            if command == "/plan":
+            if command in {"/plan", "/prompt"}:
                 if not argument:
                     print("Uso: /plan descreva o que deseja fazer")
                     continue
