@@ -27,6 +27,13 @@ class ResourceAllocatorTests(unittest.TestCase):
 
 
 class PipelineTests(unittest.TestCase):
+    def test_online_plan_can_assign_four_execution_agents(self):
+        allocator = ResourceAllocator(SystemResources(8, 16000))
+        budget = allocator.allocate("pesquise e implemente", effort=4)
+        plan = TaskPlanner().plan("pesquise e implemente", budget, agent_count=4)
+        self.assertEqual(len(plan.agent_assignments), 4)
+        self.assertIn("agent-4", plan.agent_assignments)
+
     def test_plan_has_three_roles_in_each_group(self):
         allocator = ResourceAllocator(SystemResources(8, 16000))
         plan = TaskPlanner().plan("crie um aplicativo", allocator.allocate("crie um aplicativo"))
