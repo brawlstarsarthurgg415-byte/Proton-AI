@@ -383,9 +383,6 @@ def main() -> None:
                     if local_checkpoint.is_file():
                         from .orchestration.hybrid import experimental_local_worker
                         from .tool_runtime import AgentToolRuntime
-                        def approve_agent_action(name: str, question: str) -> bool:
-                            print(paint(f"\n[PERMISSÃO DO AGENTE: {name}]", YELLOW))
-                            return confirm(question)
                         local_runtime = AgentToolRuntime(experimental_local_worker, workspace, approve_agent_action)
                         report = OrchestrationPipeline(worker=local_runtime).run(
                             argument, effort=MODE_EFFORT[current_mode], progress=show_progress,
@@ -403,9 +400,6 @@ def main() -> None:
                 else:
                     from .orchestration.hybrid import HybridWorker, experimental_local_worker
                     from .tool_runtime import AgentToolRuntime
-                    def approve_agent_action(name: str, question: str) -> bool:
-                        print(paint(f"\n[PERMISSÃO DO AGENTE: {name}]", YELLOW))
-                        return confirm(question)
                     online_runtime = AgentToolRuntime(online, workspace, approve_agent_action)
                     local_runtime = AgentToolRuntime(experimental_local_worker, workspace, approve_agent_action)
                     hybrid = HybridWorker(online_runtime, local=local_runtime)
