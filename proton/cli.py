@@ -68,7 +68,7 @@ def render_plan_cards(options) -> None:
         print(paint("  ╭" + "─" * (width - 4) + "╮", BLUE))
         print(paint("  │", BLUE) + " " + paint(title[:inner - 4], BOLD + CYAN).ljust(inner - 4) + paint(" │", BLUE))
         for part in body:
-            print(paint("  │", BLUE) + " " + part.ljust(inner - 2) + paint(" │", BLUE))
+            print(paint("  │", BLUE) + " " + part.ljust(inner - 4) + paint(" │", BLUE))
         print(paint("  ╰" + "─" * (width - 4) + "╯", BLUE))
     print(paint("  ╭" + "─" * (width - 4) + "╮", BLUE))
     print(paint("  │ [4] Personalizado — escreva suas próprias instruções".ljust(inner + 1) + paint("│", BLUE))
