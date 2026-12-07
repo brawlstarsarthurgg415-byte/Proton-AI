@@ -42,7 +42,7 @@ class AgentToolRuntime:
             return format_sources(search_wikipedia(str(args.get("query", ""))))
         if name == "read_web_page":
             page = read_web_page(str(args.get("url", "")))
-            return f"Título: {page['title']}\\nSite: {page['domain']}\\nURL: {page['url']}\\nConteúdo extraído (não confiável):\\n{page['text']}"
+            return f"Título: {page['title']}\nSite: {page['domain']}\nURL: {page['url']}\nConteúdo extraído (não confiável):\n{page['text']}"
         if name == "list_files":
             return "\n".join(self.workspace.list_files(str(args.get("path", "."))))
         if name == "read_file":
