@@ -49,6 +49,7 @@ HELP = """PROTON AGENT — COMANDOS
 
   /help                 mostra esta ajuda
   /status               estado do agente e do workspace
+  /task <objetivo>      classifica e mostra o plano multiagente (sem fingir execução)
   /files [pasta]        lista arquivos da pasta
   /read <arquivo>       lê um arquivo de texto
   /find <texto>         procura texto no projeto
@@ -157,6 +158,17 @@ def main() -> None:
                 print(f"Contexto  : {len(history)} mensagens nesta sessão")
                 print("Ferramentas: arquivos, busca e comandos permitidos")
                 print("Agente    : a IA pode selecionar ferramentas; escrita/terminal exigem confirmação")
+                print("Orquestração: planejamento multiagente disponível; execução LLM ainda não conectada")
+                continue
+            if command == "/task":
+                if not argument:
+                    print("Uso: /task descreva o que o Proton deve planejar")
+                    continue
+                from .orchestration import OrchestrationPipeline
+                from .orchestration.console import format_task_plan
+                report = OrchestrationPipeline().run(argument)
+                print(format_task_plan(report))
+                print(paint("Plano criado; nenhum arquivo foi alterado e nenhuma tarefa foi executada.", YELLOW))
                 continue
             if command == "/evolve":
                 if not confirm("Iniciar neuroevolução local por 5 minutos? O aparelho pode aquecer e ficar lento."):
