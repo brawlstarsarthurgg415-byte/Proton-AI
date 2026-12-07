@@ -636,16 +636,13 @@ def main() -> None:
                         print(format_task_plan(report))
                         print(paint("Sem modelo local ou 9Router: somente planejamento; nenhuma execução foi simulada.", YELLOW))
                 else:
-                    from .orchestration.hybrid import HybridWorker, experimental_local_worker
                     from .tool_runtime import AgentToolRuntime
                     online_runtime = AgentToolRuntime(
                         online, workspace, approve_agent_action, max_tool_calls=tool_call_limit, event=agent_tool_event
                     )
-                    local_runtime = AgentToolRuntime(
-                        experimental_local_worker, workspace, approve_agent_action,
-                        max_tool_calls=tool_call_limit, event=agent_tool_event,
-                    )
-                    hybrid = HybridWorker(online_runtime, local=local_runtime)
+                    # Keep every role on the role-aware router so its own model
+                    # selection and private memory are applied consistently.
+                    hybrid = online_runtime
                     from .time_context import current_time_context
                     report = OrchestrationPipeline(worker=hybrid, memory=proton.memory).run(
                         argument,
