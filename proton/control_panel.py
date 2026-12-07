@@ -121,8 +121,10 @@ class Handler(BaseHTTPRequestHandler):
         if path=="/api/mcp/servers":
             cfg=_read_config(); self.send_json(200,{"servers":[{"id":s["id"],"name":s["name"],"url":s["url"],"connected":bool(s.get("tools")),"tools":[{"name":t.get("name"),"description":t.get("description","")[:180]} for t in s.get("tools",[])]} for s in cfg.get("mcp_servers",[])]}); return
         if path=="/api/plugins":
-            cfg=_read_config(); items=[]; github=Path(__file__).resolve().parent.parent/"skills"/"github"/"SKILL.md"
-            if github.is_file(): items.append({"id":"builtin:github","name":"GitHub · integração segura","kind":"skill","enabled":"builtin:github" in cfg.get("enabled_skills",[])})
+            cfg=_read_config(); items=[]; skills_root=Path(__file__).resolve().parent.parent/"skills"
+            for skill_file in sorted(skills_root.glob("*/SKILL.md")):
+                skill_id="builtin:"+skill_file.parent.name
+                items.append({"id":skill_id,"name":skill_file.parent.name.replace("-"," ").title(),"kind":"skill","enabled":skill_id in cfg.get("enabled_skills",[])})
             q=HOME/"plugins"/"quarantine"
             if q.exists():
                 for p in sorted(q.iterdir())[:100]: items.append({"id":p.name,"name":p.name,"kind":"skill" if p.is_file() else "plugin ZIP","enabled":p.name in cfg.get("enabled_skills",[]) and p.is_file() and p.suffix.lower()==".md","status":"quarentena"})
@@ -216,11 +218,13 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     skill_context=[]
                     enabled=set(cfg.get("enabled_skills",[]))
-                    if "builtin:github" in enabled:
-                        skill_path=Path(__file__).resolve().parent.parent/"skills"/"github"/"SKILL.md"
-                        if skill_path.is_file(): skill_context.append(skill_path.read_text(encoding="utf-8")[:12000])
                     for skill_id in enabled:
-                        if skill_id=="builtin:github": continue
+                        if skill_id.startswith("builtin:"):
+                            slug=skill_id.split(":",1)[1]
+                            skill_path=(Path(__file__).resolve().parent.parent/"skills"/slug/"SKILL.md").resolve()
+                            if (Path(__file__).resolve().parent.parent/"skills").resolve() in skill_path.parents and skill_path.is_file():
+                                skill_context.append(skill_path.read_text(encoding="utf-8")[:12000])
+                            continue
                         skill_path=(HOME/"plugins"/"quarantine"/skill_id).resolve()
                         if (HOME/"plugins"/"quarantine").resolve() in skill_path.parents and skill_path.is_file() and skill_path.suffix.lower()==".md":
                             skill_context.append(skill_path.read_text(encoding="utf-8")[:8000])
