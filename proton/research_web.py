@@ -33,7 +33,7 @@ class _Links(HTMLParser):
             self._text.append(data)
     def handle_endtag(self, tag):
         if tag == "a" and self._href:
-            title = re.sub(r"\\s+", " ", " ".join(self._text)).strip()
+            title = re.sub(r"\s+", " ", " ".join(self._text)).strip()
             if title and self._href.startswith("http"):
                 self.items.append({"title": title, "url": self._href})
             self._href, self._text = "", []
