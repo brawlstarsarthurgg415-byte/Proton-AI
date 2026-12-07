@@ -6,13 +6,34 @@ import sys
 import threading
 
 FRAMES = {
-    "idle": [" /\\_/\\  ", "( o.o )", " > ^ <  "],
-    "research": [" /\\_/\\  ", "( o.o )📖", " >📚<  "],
-    "download": [" /\\_/\\  ", "( o.o ) ", " /⬇\\   "],
-    "code": [" /\\_/\\  ", "( •.• ) ", " /⌨\\   "],
-    "test": [" /\\_/\\  ", "( o_o )✓", " /🧪\\   "],
-    "review": [" /\\_/\\  ", "(¬_¬ ) ", " /📋\\   "],
-    "plan": [" /\\_/\\  ", "( •.• )💭", " /✎\\   "],
+    "idle": [
+        [" /\\_/\\  ", "( o.o ) ", " > ^ <  "],
+        [" /\\_/\\  ", "( -.- ) ", " > ^ <  "],
+    ],
+    "research": [
+        [" /\\_/\\  ", "( o.o )📖", " >📚<   "],
+        [" /\\_/\\  ", "( ^.^ )📖", " >📚<   "],
+    ],
+    "download": [
+        [" /\\_/\\  ", "( o.o ) ", " /⬇\\   "],
+        [" /\\_/\\  ", "( ^.^ ) ", " /⬇\\   "],
+    ],
+    "code": [
+        [" /\\_/\\  ", "( •.• ) ", " /⌨\\   "],
+        [" /\\_/\\  ", "( •̀.•́ )", " /⌨\\   "],
+    ],
+    "test": [
+        [" /\\_/\\  ", "( o_o )✓", " /🧪\\   "],
+        [" /\\_/\\  ", "( ^_^ )✓", " /🧪\\   "],
+    ],
+    "review": [
+        [" /\\_/\\  ", "(¬_¬ ) ", " /📋\\   "],
+        [" /\\_/\\  ", "( o_o ) ", " /📋\\   "],
+    ],
+    "plan": [
+        [" /\\_/\\  ", "( •.• )💭", " /✎\\   "],
+        [" /\\_/\\  ", "( •.• )✨", " /✎\\   "],
+    ],
 }
 
 class ProtonMascot:
@@ -42,10 +63,9 @@ class ProtonMascot:
         if width < 72:
             return
         with self._lock:
-            art = FRAMES[self.state]
-            frame = self._frame
-            self._frame = (self._frame + 1) % 2
-        # Reserve the far-right margin so the prompt and output remain untouched.
+            frames = FRAMES[self.state]
+            art = frames[self._frame % len(frames)]
+            self._frame = (self._frame + 1) % len(frames)
         col = max(62, width - 11)
         self.stream.write("\\033[s")
         for row, line in enumerate(art, 1):
