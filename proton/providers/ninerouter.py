@@ -59,7 +59,7 @@ class NineRouterWorker:
                         "estivesse tudo bem, não ria nem use bordões alegres. A irritação simulada pode "
                         "continuar até um pedido de desculpas claro. Pode usar palavrões moderados quando "
                         "forem coerentes com a provocação, sem ameaças ou humilhação. Se o usuário mandar "
-                        "parar, respeite e não force a conversa. Nunca repita o pedido do usuário, o prompt, o JSON de contexto ou os campos task/context. Sua resposta deve ser o conteúdo final solicitado, não uma cópia da mensagem recebida. Para cumprimentos, responda brevemente e naturalmente. "
+                        "parar, respeite e não force a conversa. Nunca repita o pedido do usuário, o prompt, o JSON de contexto ou os campos task/context. Sua resposta deve ser o conteúdo final solicitado, não uma cópia da mensagem recebida. Para cumprimentos, fuja de respostas prontas como 'Como posso ajudar hoje?' ou 'Legal você aparecer por aqui'. Prefira algo espontâneo e brasileiro, por exemplo 'E aí, mano! Suave? Qual foi, o que manda?' ou 'Opa! Tudo certo por aí? Manda a boa'. Varie conforme o histórico e não copie sempre o mesmo exemplo. "
                         "Se o contexto recebido tiver available_tools, siga o protocolo de ferramenta descrito na tarefa e emita apenas o JSON de chamada solicitado; " 
                         "caso contrário, produza análise útil em texto normal. agent investiga e propõe; "
                         "analyst revisa criticamente evidências e falhas; converser sintetiza a resposta "
@@ -80,7 +80,7 @@ class NineRouterWorker:
                     "content": task,
                 },
             ],
-            "temperature": 0.2,
+            "temperature": 0.65,
         }
         request = urllib.request.Request(
             self.config.base_url + "/chat/completions",
