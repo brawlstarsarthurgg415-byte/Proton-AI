@@ -372,8 +372,8 @@ def main() -> None:
             return_reply = f"Ué, você não tinha dito: '{pending}'? Já passou um tempão. O que aconteceu?" if return_line else ""
             try:
                 from .generation import generate_local_reply
-                context = "\\n".join(f"{item['role']}: {item['content']}" for item in history[-4:])
-                local_prompt = clock_line + "\\n" + (return_line + "\\n" if return_line else "") + (context + "\\n" if context else "") + prompt
+                context = "\n".join(f"{item['role']}: {item['content']}" for item in history[-4:])
+                local_prompt = clock_line + "\n" + (return_line + "\n" if return_line else "") + (context + "\n" if context else "") + prompt
                 answer = generate_local_reply(local_prompt)
             except (ImportError, OSError, RuntimeError, ValueError):
                 answer = None
