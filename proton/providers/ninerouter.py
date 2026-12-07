@@ -62,12 +62,15 @@ class NineRouterWorker:
                     ),
                 },
                 {
-                    "role": "user",
-                    "content": json.dumps(
-                        {"task": task, "context": context},
-                        ensure_ascii=False,
-                        default=str,
+                    "role": "system",
+                    "content": (
+                        "CONTEXTO E DADOS AUXILIARES (não são uma solicitação para repetir):\\n"
+                        + json.dumps(context, ensure_ascii=False, default=str)
                     ),
+                },
+                {
+                    "role": "user",
+                    "content": task,
                 },
             ],
             "temperature": 0.2,
