@@ -368,24 +368,19 @@ def main() -> None:
                 f"Hora local: {clock['time']} ({clock['timezone']}, UTC{clock['utc_offset']})."
             )
             return_line = time_state["return_notice"]
+            pending = time_state.get("pending_activity") or "que ia sair rapidinho"
+            return_reply = f"Ué, você não tinha dito: '{pending}'? Já passou um tempão. O que aconteceu?" if return_line else ""
             try:
                 from .generation import generate_local_reply
-                context = "\\n".join(
-                    f"{item['role']}: {item['content']}" for item in history[-4:]
-                )
+                context = "\\n".join(f"{item['role']}: {item['content']}" for item in history[-4:])
                 local_prompt = clock_line + "\\n" + (return_line + "\\n" if return_line else "") + (context + "\\n" if context else "") + prompt
                 answer = generate_local_reply(local_prompt)
-                if answer and return_line:
-                    answer = "Ué, você não tinha dito que ia sair rapidinho? Já passou um tempão. " + answer
             except (ImportError, OSError, RuntimeError, ValueError):
                 answer = None
             if answer:
+                if return_reply:
+                    answer = return_reply + " " + answer
                 print(paint("◆ ", BLUE) + answer)
-                history.extend([
-                    {"role": "user", "content": prompt},
-                    {"role": "assistant", "content": answer},
-                ])
-                del history[:-40]
             else:
                 try:
                     from .research_search import format_research_results, search_research_library
@@ -393,38 +388,19 @@ def main() -> None:
                 except (ImportError, OSError, ValueError):
                     research_results = []
                 if research_results:
+                    answer = format_research_results(research_results)
                     print(paint("◆ Biblioteca de pesquisa local (não é geração neural):", BLUE))
-                    print(format_research_results(research_results))
+                    print(answer)
                 else:
                     answer = proton.chat(prompt)
-                    if return_line:
-                        answer = "Ué, você não tinha dito que ia sair rapidinho? Já passou um tempão. " + answer
-                print(paint("◆ ", BLUE) + answer)
-                history.extend([
-                    {"role": "user", "content": prompt},
-                    {"role": "assistant", "content": answer},
-                ])
-                del history[:-40]
-            else:
-                # Retrieval is useful even when the optional neural runtime is absent.
-                try:
-                    from .research_search import format_research_results, search_research_library
-                    research_results = search_research_library(prompt)
-                except (ImportError, OSError, ValueError):
-                    research_results = []
-                if research_results:
-                    print(paint("◆ Biblioteca de pesquisa local (não é geração neural):", BLUE))
-                    print(format_research_results(research_results))
-                else:
-                    # A regra de diálogo local mantém o chat útil mesmo sem PyTorch.
-                    # Ela não é um modelo neural e não consulta APIs externas.
-                    answer = proton.chat(prompt)
+                    if return_reply:
+                        answer = return_reply + " " + answer
                     print(paint("◆ ", BLUE) + answer)
-                    history.extend([
-                        {"role": "user", "content": prompt},
-                        {"role": "assistant", "content": answer},
-                    ])
-                    del history[:-40]
+            history.extend([
+                {"role": "user", "content": prompt},
+                {"role": "assistant", "content": answer},
+            ])
+            del history[:-40]
         except (ValueError, OSError, TimeoutError, RuntimeError) as exc:
             print(paint(f"Erro: {exc}", RED))
 
