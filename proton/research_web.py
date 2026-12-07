@@ -162,6 +162,8 @@ def download_to_workspace(url: str, destination: str, workspace) -> str:
     if len(data) > 25_000_000:
         raise ValueError("Arquivo maior que o limite de 25 MB.")
     target = workspace.resolve(destination)
+    if target.exists():
+        raise FileExistsError("O destino já existe; escolha outro nome para evitar sobrescrever dados.")
     if target == workspace.root or (target.exists() and not target.is_file()):
         raise ValueError("Escolha um nome de arquivo válido dentro do workspace.")
     target.parent.mkdir(parents=True, exist_ok=True)
