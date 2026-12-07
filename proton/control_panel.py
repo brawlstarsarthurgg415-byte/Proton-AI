@@ -158,7 +158,7 @@ class Handler(BaseHTTPRequestHandler):
                 else: raise ValueError("Envie .md (skill) ou .zip (plugin).")
                 self.send_json(201,result); return
             data=self.read_json()
-            if path=="/api/settings/model":
+            if path=="/api/plugins/activate":\n                plugin_id=str(data.get("id",""))\n                if plugin_id!="builtin:github":\n                    candidate=(HOME/"plugins"/"quarantine"/plugin_id).resolve()\n                    if (HOME/"plugins"/"quarantine").resolve() not in candidate.parents or not candidate.is_file() or candidate.suffix.lower()!=".md": raise ValueError("Somente skills Markdown revisadas podem ser ativadas.")\n                cfg=_read_config(); enabled=cfg.setdefault("enabled_skills",[])\n                if not isinstance(enabled,list): enabled=[]; cfg["enabled_skills"]=enabled\n                if data.get("enabled",True) and plugin_id not in enabled: enabled.append(plugin_id)\n                if not data.get("enabled",True): cfg["enabled_skills"]=[x for x in enabled if x!=plugin_id]\n                _write_config(cfg); self.send_json(200,{"ok":True}); return\n            if path=="/api/settings/model":
                 cfg=_read_config(); provider=str(data.get("provider","Automático"))[:100]; model=str(data.get("model","")).strip()[:200]
                 if model and not re.fullmatch(r"[A-Za-z0-9._:/@+-]+",model): raise ValueError("ID de modelo contém caracteres inválidos.")
                 cfg["model"]={"provider":provider,"id":model}; _write_config(cfg)
@@ -203,7 +203,7 @@ class Handler(BaseHTTPRequestHandler):
                         if model: os.environ["PROTON_LLM_MODEL"]=model
                         elif p.get("model"): os.environ["PROTON_LLM_MODEL"]=str(p["model"])
                     from .llm import generate_chat_reply
-                    reply=generate_chat_reply(history+[{"role":"system","content":"Nível de esforço escolhido pelo usuário: "+effort+". "+effort_prompt}],message)
+                    reply=generate_chat_reply(history_for_request+[{"role":"system","content":"Nível de esforço escolhido pelo usuário: "+effort+". "+effort_prompt}],message)
                 except Exception as exc: reply=None
                 if not reply: reply="Não há um modelo online configurado ou a chamada falhou. Configure o provedor em Proton e tente novamente. O modo neural local ainda precisa de integração com o motor local."
                 history.extend([{"role":"user","content":message},{"role":"assistant","content":reply}]); del history[:-30]
