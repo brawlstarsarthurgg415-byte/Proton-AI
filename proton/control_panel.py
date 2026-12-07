@@ -114,6 +114,22 @@ class Handler(BaseHTTPRequestHandler):
         path=urlparse(self.path).path
         if path=="/api/status":
             cfg=_read_config(); self.send_json(200,{"ok":True,"platform":"LOCAL · Proton","model":cfg.get("model",{}),"effort":cfg.get("effort","normal")}); return
+        if path=="/api/models":
+            try:
+                from .online_setup import load_provider_config
+                provider=load_provider_config()
+                models=[]
+                if provider.get("enabled") and provider.get("api_key"):
+                    base=str(provider.get("base_url","https://api.openai.com/v1")).rstrip("/")
+                    req=Request(base+"/models",headers={"Authorization":"Bearer "+str(provider["api_key"]),"Accept":"application/json"})
+                    with urlopen(req,timeout=12) as resp: payload=json.loads(resp.read(1024*1024).decode("utf-8"))
+                    for item in payload.get("data",[])[:200]:
+                        mid=str(item.get("id",""))
+                        if mid: models.append({"id":mid,"name":mid})
+                selected=_read_config().get("model",{}).get("id","")
+                self.send_json(200,{"models":models,"selected":selected}); return
+            except Exception:
+                self.send_json(200,{"models":[],"selected":_read_config().get("model",{}).get("id","")}); return
         if path=="/api/files":
             root=HOME.resolve(); root.mkdir(parents=True,exist_ok=True); entries=[]
             for p in sorted(root.iterdir())[:200]: entries.append({"name":p.name,"kind":"pasta" if p.is_dir() else "arquivo"})
