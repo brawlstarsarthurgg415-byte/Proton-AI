@@ -58,5 +58,28 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(report.status, "completed")
 
 
+    def test_conversation_history_and_persona_reach_all_agent_roles(self):
+        seen = []
+        history = [
+            {"role": "user", "content": "vai tomar no cu"},
+            {"role": "assistant", "content": "Também não precisa disso, porra."},
+        ]
+
+        def worker(role, task, context):
+            seen.append((role, context))
+            return f"{role}: análise em português"
+
+        OrchestrationPipeline(
+            worker=worker,
+            allocator=ResourceAllocator(SystemResources(8, 16000)),
+        ).run("oi", conversation_history=history)
+
+        self.assertEqual(len(seen), 9)
+        for _, context in seen:
+            self.assertEqual(context["conversation_history"], history)
+            self.assertIn("português brasileiro informal", context["persona"])
+            self.assertIn("irritação", context["persona"])
+
+
 if __name__ == "__main__":
     unittest.main()
