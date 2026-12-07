@@ -125,7 +125,7 @@ HELP = """PROTON AGENT — COMANDOS
   /find <texto>         procura texto no projeto
   /write <arquivo>      cria/substitui arquivo após confirmação
   /run <comando>        executa um comando permitido após confirmação
-  /diff                 mostra git diff
+  /diff                 mostra git diff\n  /commit <mensagem>   revisa, pede confirmação e cria commit
   /undo <arquivo>       restaura o backup anterior após confirmação
   /ask <pergunta>       pesquisa na memória e na biblioteca de fontes
   /learn <texto>        salva uma anotação na memória
@@ -705,6 +705,40 @@ def main() -> None:
             if command == "/diff":
                 code, output = workspace.run("git diff")
                 print(output)
+                continue
+            if command == "/commit":
+                if not argument:
+                    print('Uso: /commit "mensagem do commit"')
+                    continue
+                status_code, status_output = workspace.run("git status --short")
+                if status_code != 0:
+                    print("Não foi possível consultar o estado Git:\\n" + status_output)
+                    continue
+                if status_output.strip() in {"(sem saída)", ""}:
+                    print("Não há alterações para registrar.")
+                    continue
+                check_code, check_output = workspace.run("git diff --check")
+                if check_code != 0:
+                    print("A verificação do diff encontrou problemas. Commit cancelado:\\n" + check_output)
+                    continue
+                print("ALTERAÇÕES QUE SERÃO INCLUÍDAS:")
+                print(status_output)
+                print("RESUMO DO DIFF:")
+                diff_code, diff_output = workspace.run("git diff --stat")
+                print(diff_output)
+                if not confirm("Preparar todas as alterações (git add -A) e criar este commit?"):
+                    print("Commit cancelado; nenhum arquivo foi preparado.")
+                    continue
+                add_code, add_output = workspace.run("git add -A")
+                if add_code != 0:
+                    print("Falha ao preparar alterações:\\n" + add_output)
+                    continue
+                commit_code, commit_output = workspace.run("git commit -m " + json.dumps(argument, ensure_ascii=False))
+                print(commit_output)
+                if commit_code == 0:
+                    print(paint("Commit criado.", GREEN))
+                else:
+                    print(paint("Commit não criado; confira a mensagem acima.", RED))
                 continue
             if command == "/learn":
                 if not argument:
