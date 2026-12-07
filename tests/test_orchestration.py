@@ -58,6 +58,17 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(report.status, "completed")
 
 
+    def test_pipeline_emits_agent_analyst_and_synthesis_progress(self):
+        stages = []
+        def worker(role, task, context):
+            return f"{role}: resultado"
+        report = OrchestrationPipeline(
+            worker=worker,
+            allocator=ResourceAllocator(SystemResources(8, 16000)),
+        ).run("explique um conceito", progress=stages.append)
+        self.assertEqual(stages, ["agents", "analysts", "synthesis"])
+        self.assertEqual(report.status, "completed")
+
     def test_max_mode_repeats_full_analyst_review_three_times(self):
         calls = []
         def worker(role, task, context):
