@@ -90,7 +90,8 @@ class OrchestrationPipeline:
         }
         report.conversation_outputs = run_group(
             plan.conversation_assignments,
-            "Produza uma resposta em português brasileiro informal, clara e útil para o usuário. "
+            "Responda como o Proton no chat normal: português brasileiro informal, natural e direto. "
+            "Use o histórico e a persona recebidos; mantenha o estado emocional coerente e não use bordões repetitivos. "
             "Sintetize os resultados dos agentes e as críticas dos analistas; responda ao objetivo "
             "original, destaque incertezas e não invente ações ou testes que não ocorreram.",
             synthesis_context,
