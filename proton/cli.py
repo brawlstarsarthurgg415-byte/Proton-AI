@@ -350,11 +350,22 @@ def main() -> None:
                     print(paint("◆ " + label + "...", BLUE))
                 online = configured_worker()
                 if online is None:
-                    report = OrchestrationPipeline().run(
-                        argument, effort=MODE_EFFORT[current_mode], progress=show_progress
-                    )
-                    print(format_task_plan(report))
-                    print(paint("Sem 9Router: somente planejamento; nenhum agente LLM executou a tarefa.", YELLOW))
+                    local_checkpoint = Path(__file__).resolve().parent.parent / "checkpoints" / "proton-evolved.pt"
+                    if local_checkpoint.is_file():
+                        from .orchestration.hybrid import experimental_local_worker
+                        report = OrchestrationPipeline(worker=experimental_local_worker).run(
+                            argument, effort=MODE_EFFORT[current_mode], progress=show_progress,
+                            agent_count=3,
+                        )
+                        print(format_task_plan(report))
+                        print("\\n◆ " + report.final_answer)
+                        print("Status: " + report.status)
+                    else:
+                        report = OrchestrationPipeline().run(
+                            argument, effort=MODE_EFFORT[current_mode], progress=show_progress
+                        )
+                        print(format_task_plan(report))
+                        print(paint("Sem modelo local ou 9Router: somente planejamento; nenhuma execução foi simulada.", YELLOW))
                 else:
                     from .orchestration.hybrid import HybridWorker, experimental_local_worker
                     hybrid = HybridWorker(online, local=experimental_local_worker)
@@ -365,6 +376,7 @@ def main() -> None:
                         conversation_history=history,
                         environment_context={"clock": current_time_context()},
                         progress=show_progress,
+                        agent_count=4,
                     )
                     print(format_task_plan(report))
                     print("\n◆ " + report.final_answer)
