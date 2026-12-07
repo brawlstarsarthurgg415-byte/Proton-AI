@@ -392,3 +392,21 @@ python -m proton.evolve --minutes 5
 Também existe o workflow **Proton five-minute neuroevolution** em GitHub Actions, que executa cinco minutos em CPU e publica o checkpoint como artefato. No terminal interativo, `/evolve` inicia o treino local de cinco minutos.
 
 **Limitação importante:** o modelo atual é um Transformer de caracteres pequeno, treinado num corpus de demonstração curto. A seleção otimiza previsão de caracteres em validação; isso não equivale a compreensão, raciocínio ou conversa natural. O checkpoint é experimental e ainda não pode ser chamado de IA de ponta. Para conversação de boa qualidade, serão necessários tokenizer subword, corpus muito maior e licenciado, ajuste supervisionado de diálogos, avaliações independentes e hardware adequado. A disponibilidade de PyTorch no Android/Termux também pode impedir o treino e a inferência local.
+
+## 🌐 Proton Control (painel web local)
+
+O branch `feature/proton-control-panel` adiciona um painel local para conversas, seleção de modelo, combos de agentes, esforço de resposta, skills e servidores MCP.
+
+Para testar no Termux:
+
+```bash
+git fetch origin
+git checkout feature/proton-control-panel
+git pull origin feature/proton-control-panel
+python -m pip install -e . --no-deps
+proton
+```
+
+Abra `http://127.0.0.1:8787` no navegador do Android. O painel conecta a servidores MCP via Streamable HTTP, lista as ferramentas e permite executá-las manualmente. Há skills integradas para GitHub, pesquisa, revisão de código, projetos e MCP. A skill GitHub orienta o fluxo, mas as operações reais dependem de um servidor GitHub MCP conectado.
+
+**Limites atuais:** o chat usa o provedor online compatível já configurado; o motor neural offline ainda não está conectado ao painel. Esforço altera as instruções enviadas ao modelo, não garante mais capacidade computacional. Skills Markdown podem ser ativadas após upload; ZIPs permanecem em quarentena. OAuth MCP, execução automática de ferramentas pelo chat e terminal web ainda não estão implementados. Veja [docs/PROTON_CONTROL_PANEL.md](docs/PROTON_CONTROL_PANEL.md).

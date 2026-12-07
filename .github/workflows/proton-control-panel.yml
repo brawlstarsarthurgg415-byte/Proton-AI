@@ -1,0 +1,25 @@
+name: Proton Control validation
+
+on:
+  push:
+    branches: [feature/proton-control-panel]
+  pull_request:
+    branches: [main]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Compile Python modules
+        run: python -m compileall -q proton
+      - name: Validate project metadata
+        run: python -c "import tomllib; tomllib.load(open('pyproject.toml','rb'))"
+      - name: Check browser JavaScript
+        run: node --check control-panel/control.js
