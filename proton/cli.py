@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import select
+import shutil
 import sys
 import threading
 import textwrap
@@ -35,38 +36,50 @@ def confirm(question: str) -> bool:
 
 
 def header(workspace: Workspace, mode: str = "normal", permission_mode: str = "manual", mascot=None) -> None:
-    """Render a compact welcome panel inspired by the video's two-column terminal layout."""
-    width = 76
+    """Responsive welcome screen: mascot panel, workflow and quick tips."""
+    terminal_width = shutil.get_terminal_size((80, 24)).columns
+    width = min(max(terminal_width - 4, 44), 72)
     inner = width - 2
     local_checkpoint = Path(__file__).resolve().parent.parent / "checkpoints" / "proton-evolved.pt"
-    model_label = (
-        "núcleo neural local experimental" if local_checkpoint.is_file()
-        else "núcleo local experimental"
-    )
-    art = mascot.art_lines() if mascot is not None else [" /\\_/\\ ", "( o.o ) ", " > ^ <  "]
-    left_width = 49
-    right_width = inner - left_width - 1
+    model_label = "núcleo neural local experimental" if local_checkpoint.is_file() else "núcleo local experimental"
+    art = mascot.art_lines() if mascot is not None else ["  /\\_/\\  ", " ( o.o ) ", "  > ^ <  "]
+    orange = "\033[38;5;208m"
 
-    def border(top: bool = False) -> None:
-        print(paint(("╭" if top else "╰") + "─" * width + ("╮" if top else "╯"), BLUE))
+    def border(top: bool) -> None:
+        left, right = ("╭", "╮") if top else ("╰", "╯")
+        print(paint(left + "─" * width + right, BLUE))
 
-    def panel_line(left: str = "", right: str = "") -> None:
+    def line(value: str = "") -> None:
+        print(paint("│", BLUE) + " " + value[:inner].ljust(inner) + " " + paint("│", BLUE))
+
+    def two_col(left: str = "", right: str = "") -> None:
+        left_width = 43
+        right_width = inner - left_width - 3
         left = left[:left_width].ljust(left_width)
         right = right[:right_width].ljust(right_width)
-        print(paint("│", BLUE) + " " + left + paint("│", BLUE) + " " + right + paint("│", BLUE))
+        print(paint("│", BLUE) + " " + left + " " + paint("│", BLUE) + " " + right + " " + paint("│", BLUE))
 
     border(True)
-    panel_line(paint("◈ PROTON  /  AGENT TERMINAL", BOLD + CYAN), paint("DICAS RÁPIDAS", BOLD + YELLOW))
-    panel_line("Bem-vindo ao Proton-AI", " /help  ver comandos")
-    panel_line("", " /explore  investigar")
-    panel_line(art[0].center(left_width), " /plan  criar plano")
-    panel_line(art[1].center(left_width), " /approve  executar")
-    panel_line(art[2].center(left_width), " /reject  descartar")
-    panel_line("", " /mode  esforço")
-    panel_line("Explore  →  Plan  →  Code  →  Commit", "Novidades")
-    panel_line("Workspace: " + str(workspace.root), "Agentes e ferramentas")
-    panel_line("Modelo: " + model_label, "com aprovação manual")
-    panel_line("Modo: " + mode + "  ·  Permissões: " + permission_mode, "")
+    if width >= 68:
+        two_col(paint("◈ PROTON", BOLD + CYAN) + paint("  /  AGENT TERMINAL", DIM), paint("DICAS RÁPIDAS", BOLD + YELLOW))
+        two_col("Bem-vindo de volta.", " /help      comandos")
+        two_col("", " /explore   investigar")
+        two_col(paint(art[0].center(43), orange), " /plan      planejar")
+        two_col(paint(art[1].center(43), orange), " /approve   executar")
+        two_col(paint(art[2].center(43), orange), " /reject    descartar")
+        two_col("", " /mode      esforço")
+        two_col(paint("Explore  →  Plan  →  Code  →  Commit", CYAN), " ")
+    else:
+        line(paint("◈ PROTON", BOLD + CYAN) + paint("  /  AGENT TERMINAL", DIM))
+        line("Bem-vindo de volta.")
+        line(paint(art[0].center(inner), orange))
+        line(paint(art[1].center(inner), orange))
+        line(paint(art[2].center(inner), orange))
+        line(paint("Explore  →  Plan  →  Code  →  Commit", CYAN))
+        line("/help  comandos   /plan  planejar")
+    line(paint("Workspace: ", DIM) + str(workspace.root))
+    line(paint("Modelo: ", DIM) + model_label)
+    line(paint("Modo: ", DIM) + mode + "  ·  " + paint("Permissões: ", DIM) + permission_mode)
     border(False)
     print(paint("  Digite sua tarefa ou use / para ver os comandos.", DIM))
 
@@ -84,7 +97,7 @@ def render_plan_cards(options) -> None:
             print(paint("  │", BLUE) + " " + part.ljust(inner - 4) + paint(" │", BLUE))
         print(paint("  ╰" + "─" * (width - 4) + "╯", BLUE))
     print(paint("  ╭" + "─" * (width - 4) + "╮", BLUE))
-    print(paint("  │ [4] Personalizado — escreva suas próprias instruções".ljust(inner + 1) + paint("│", BLUE))
+    print(paint("  │", BLUE) + " " + "[4] Personalizado — escreva suas próprias instruções".ljust(inner - 2) + paint("│", BLUE))
     print(paint("  ╰" + "─" * (width - 4) + "╯", BLUE))
     print("  Você pode combinar 1, 2 e 3 (ex.: 1,3).")
 
