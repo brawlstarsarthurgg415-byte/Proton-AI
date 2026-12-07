@@ -212,8 +212,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not message: raise ValueError("Mensagem vazia.")
                 cfg=_read_config(); model=cfg.get("model",{}).get("id")
                 provider=cfg.get("model",{}).get("provider","")
+                selected=data.get("model","auto")
+                if selected=="local" or provider=="Local · GGUF":
+                    self.send_json(503,{"detail":"O motor neural local ainda não está conectado ao painel; selecione um modelo online configurado."}); return
+                if selected not in ("auto","online","local") and isinstance(selected,str): model=selected
                 history=CHAT_HISTORY.setdefault(sid,[])
                 effort=cfg.get("effort","normal")
+                combo=cfg.get("combo","balanced")
+                combo_prompt={"balanced":"Combo Balanced: pesquise, raciocine e sintetize quando apropriado.","developer":"Combo Developer: priorize arquitetura, implementação, testes e revisão de código.","research":"Combo Research: priorize fontes, verificação de fatos e síntese.","offline":"Combo Offline: use apenas capacidades locais disponíveis e declare quando o modelo local não estiver configurado."}.get(combo,"")
                 effort_prompt={"fraco":"Responda de forma direta e breve.","normal":"Use raciocínio equilibrado.","medio":"Analise alternativas e explique os passos relevantes.","alto":"Faça uma análise cuidadosa, verifique pressupostos e organize a resposta.","max":"Use o maior esforço de análise disponível; verifique consistência, casos extremos e incertezas."}[effort]
                 try:
                     skill_context=[]
