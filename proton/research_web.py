@@ -196,7 +196,7 @@ class _PageText(HTMLParser):
     def handle_data(self, data):
         if self.skip_depth:
             return
-        clean = re.sub(r"\\s+", " ", data).strip()
+        clean = re.sub(r"\s+", " ", data).strip()
         if not clean:
             return
         if self.in_title:
@@ -212,7 +212,7 @@ def read_web_page(url: str, max_chars: int = 8000) -> dict[str, str]:
     parser.feed(raw)
     parsed = urllib.parse.urlparse(url)
     title = " ".join(parser.title_parts).strip() or parsed.hostname or "Página sem título"
-    body = re.sub(r"\\s+", " ", " ".join(parser.text_parts)).strip()
+    body = re.sub(r"\s+", " ", " ".join(parser.text_parts)).strip()
     return {
         "title": title[:240],
         "url": url,
