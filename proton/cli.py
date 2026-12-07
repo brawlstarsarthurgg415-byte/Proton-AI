@@ -100,6 +100,8 @@ def main() -> None:
     proton = Proton()
     learning = LearningPipeline(proton.memory)
     history: list[dict[str, str]] = []
+    from .time_context import TimeAwareSession
+    time_session = TimeAwareSession()
     header(workspace)
     from .online_setup import first_run_setup
     first_run_setup()
@@ -359,17 +361,44 @@ def main() -> None:
                 continue
 
             prompt = command_line
-            # Proton's chat path is intentionally offline: no external model APIs.
+            time_state = time_session.observe(prompt)
+            clock = time_state["clock"]
+            clock_line = (
+                f"Data atual: {clock['weekday']}, {clock['date']}. "
+                f"Hora local: {clock['time']} ({clock['timezone']}, UTC{clock['utc_offset']})."
+            )
+            return_line = time_state["return_notice"]
             try:
                 from .generation import generate_local_reply
-                context = "\n".join(
+                context = "\\n".join(
                     f"{item['role']}: {item['content']}" for item in history[-4:]
                 )
-                local_prompt = (context + "\n" if context else "") + prompt
+                local_prompt = clock_line + "\\n" + (return_line + "\\n" if return_line else "") + (context + "\\n" if context else "") + prompt
                 answer = generate_local_reply(local_prompt)
+                if answer and return_line:
+                    answer = "Ué, você não tinha dito que ia sair rapidinho? Já passou um tempão. " + answer
             except (ImportError, OSError, RuntimeError, ValueError):
                 answer = None
             if answer:
+                print(paint("◆ ", BLUE) + answer)
+                history.extend([
+                    {"role": "user", "content": prompt},
+                    {"role": "assistant", "content": answer},
+                ])
+                del history[:-40]
+            else:
+                try:
+                    from .research_search import format_research_results, search_research_library
+                    research_results = search_research_library(prompt)
+                except (ImportError, OSError, ValueError):
+                    research_results = []
+                if research_results:
+                    print(paint("◆ Biblioteca de pesquisa local (não é geração neural):", BLUE))
+                    print(format_research_results(research_results))
+                else:
+                    answer = proton.chat(prompt)
+                    if return_line:
+                        answer = "Ué, você não tinha dito que ia sair rapidinho? Já passou um tempão. " + answer
                 print(paint("◆ ", BLUE) + answer)
                 history.extend([
                     {"role": "user", "content": prompt},
