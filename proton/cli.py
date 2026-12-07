@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import select
 import sys
 from pathlib import Path
 
@@ -50,6 +51,7 @@ HELP = """PROTON AGENT — COMANDOS
   /help                 mostra esta ajuda
   /status               estado do agente e do workspace
   /time                 mostra data, hora local e fuso em tempo real
+  /initiative on|off    ativa ou pausa as iniciativas espontâneas
   /task <objetivo>      executa os agentes locais/online configurados
   /online setup         configura ou altera o 9Router Proxy
   /online test          testa a conexão e o modelo online
@@ -103,6 +105,8 @@ def main() -> None:
     history: list[dict[str, str]] = []
     from .time_context import TimeAwareSession
     time_session = TimeAwareSession()
+    from .initiative import InitiativeScheduler
+    initiative = InitiativeScheduler(first_delay=60, repeat_delay=300)
     header(workspace)
     from .online_setup import first_run_setup
     first_run_setup()
@@ -140,7 +144,21 @@ def main() -> None:
 
     while True:
         try:
-            raw = input(paint("❯ ", BOLD + CYAN))
+            if sys.stdin.isatty():
+                print(paint("❯ ", BOLD + CYAN), end="", flush=True)
+                while True:
+                    ready, _, _ = select.select([sys.stdin], [], [], 1.0)
+                    if ready:
+                        raw = sys.stdin.readline()
+                        if raw == "":
+                            raise EOFError
+                        break
+                    spontaneous = initiative.poll()
+                    if spontaneous:
+                        print("\n" + paint("◆ PROTON: ", BLUE) + spontaneous)
+                        print(paint("❯ ", BOLD + CYAN), end="", flush=True)
+            else:
+                raw = input(paint("❯ ", BOLD + CYAN))
         except (EOFError, KeyboardInterrupt):
             print("\n" + paint("Até logo.", DIM))
             break
@@ -148,6 +166,7 @@ def main() -> None:
         command_line = raw.strip()
         if not command_line:
             continue
+        initiative.activity()
         command, _, argument = command_line.partition(" ")
         argument = argument.strip()
         command = command.casefold()
@@ -163,6 +182,18 @@ def main() -> None:
                 if sys.stdout.isatty():
                     print("\033[2J\033[H", end="")
                 header(workspace)
+                continue
+            if command == "/initiative":
+                choice = argument.casefold()
+                if choice == "off":
+                    initiative.enabled = False
+                    print("Iniciativas espontâneas pausadas. Use /initiative on para reativar.")
+                elif choice == "on":
+                    initiative.enabled = True
+                    initiative.activity()
+                    print("Iniciativas espontâneas ativadas. Vou falar quando houver uma ideia útil.")
+                else:
+                    print("Uso: /initiative on | off")
                 continue
             if command == "/time":
                 from .time_context import current_time_context
