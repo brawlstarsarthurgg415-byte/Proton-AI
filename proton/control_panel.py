@@ -239,7 +239,7 @@ class Handler(BaseHTTPRequestHandler):
                         if model: os.environ["PROTON_LLM_MODEL"]=model
                         elif p.get("model"): os.environ["PROTON_LLM_MODEL"]=str(p["model"])
                     from .llm import generate_chat_reply
-                    reply=generate_chat_reply(history_for_request+[{"role":"system","content":"Nível de esforço escolhido pelo usuário: "+effort+". "+effort_prompt}],message)
+                    reply=generate_chat_reply(history_for_request+[{"role":"system","content":"Nível de esforço escolhido pelo usuário: "+effort+". "+effort_prompt+" Combo ativo: "+combo+". "+combo_prompt}],message)
                 except Exception as exc: reply=None
                 if not reply: reply="Não há um modelo online configurado ou a chamada falhou. Configure o provedor em Proton e tente novamente. O modo neural local ainda precisa de integração com o motor local."
                 history.extend([{"role":"user","content":message},{"role":"assistant","content":reply}]); del history[:-30]
