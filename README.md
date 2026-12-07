@@ -171,11 +171,11 @@ Nesta etapa, `/task` **apenas planeja**. Não altera arquivos nem executa códig
 
 ## 🖥️ Terminal interativo Proton
 
-Execute `proton` para abrir o HUD do agente no terminal. A interface Python inclui lista e leitura de arquivos, busca de texto no workspace, gravação confirmada com backups versionados, restauração confirmada (`/undo`) e diff do Git e execução confirmada de um conjunto limitado de comandos (`git status/diff/log/branch`, `cargo test/check/build`, `python -m pytest/unittest` e scripts npm selecionados). Os caminhos ficam restritos à pasta de trabalho atual (`PROTON_WORKSPACE` pode definir outra pasta).
+Execute `proton` para abrir o HUD do agente no terminal. A interface Python inclui lista e leitura de arquivos, busca de texto no workspace, prévia unificada antes de cada gravação, aplicação protegida contra alterações concorrentes, backups versionados, restauração confirmada (`/undo`) e diff do Git e execução confirmada de um conjunto limitado de comandos (`git status/diff/log/branch`, `cargo test/check/build`, `python -m pytest/unittest` e scripts npm selecionados). Os caminhos ficam restritos à pasta de trabalho atual (`PROTON_WORKSPACE` pode definir outra pasta).
 
 Comandos: `/help`, `/status`, `/files`, `/read`, `/find`, `/write`, `/run`, `/diff`, `/undo`, `/ask`, `/learn`, `/list`, `/clear` e `/quit`.
 
-**Limite atual:** com um provedor compatível com chamadas de ferramentas configurado, o modelo já pode escolher leitura, busca e diff, além de propor gravações e comandos. Gravações e execução sempre exigem confirmação explícita. Ainda faltam subagentes paralelos, aplicação de patches com revisão avançada, streaming de respostas e integração de testes/undo mais completa. Não há execução irrestrita de terminal.
+**Limite atual:** com um provedor compatível com chamadas de ferramentas configurado, o modelo já pode escolher leitura, busca e diff, além de propor gravações e comandos. Gravações e execução sempre exigem confirmação explícita. Ainda faltam subagentes paralelos, aplicação de patches contextuais em múltiplos trechos, streaming de respostas e integração mais profunda dos testes. Não há execução irrestrita de terminal.
 
 ## 💬 Comandos nativos disponíveis
 
