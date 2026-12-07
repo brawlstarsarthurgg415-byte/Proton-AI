@@ -1,0 +1,62 @@
+import unittest
+
+from proton.orchestration import (
+    OrchestrationPipeline, ResourceAllocator, SystemResources, TaskPlanner,
+)
+
+
+class ResourceAllocatorTests(unittest.TestCase):
+    def test_effort_increases_for_complex_tasks(self):
+        allocator = ResourceAllocator(SystemResources(cpu_cores=8, ram_mb=16000))
+        self.assertLess(
+            allocator.allocate("resuma este texto").effort,
+            allocator.allocate("implemente uma arquitetura completa do zero").effort,
+        )
+
+    def test_storage_is_not_a_resource_dimension(self):
+        budget = ResourceAllocator(SystemResources(4, 8000, False, 0)).allocate("crie um programa")
+        self.assertEqual(budget.gpu_budget_mb, 0)
+        self.assertEqual(budget.ram_budget_mb, 3200)
+        self.assertIn("Armazenamento não é particionado", budget.explanation)
+
+    def test_gpu_budget_only_when_detected(self):
+        no_gpu = ResourceAllocator(SystemResources(8, 16000, False, 0)).allocate("treine um modelo")
+        with_gpu = ResourceAllocator(SystemResources(8, 16000, True, 12000)).allocate("treine um modelo")
+        self.assertEqual(no_gpu.gpu_budget_mb, 0)
+        self.assertGreater(with_gpu.gpu_budget_mb, 0)
+
+
+class PipelineTests(unittest.TestCase):
+    def test_plan_has_three_roles_in_each_group(self):
+        allocator = ResourceAllocator(SystemResources(8, 16000))
+        plan = TaskPlanner().plan("crie um aplicativo", allocator.allocate("crie um aplicativo"))
+        self.assertEqual(len(plan.agent_assignments), 3)
+        self.assertEqual(len(plan.analyst_assignments), 3)
+        self.assertEqual(len(plan.conversation_assignments), 3)
+        self.assertIn("auditoria_final", plan.route)
+        self.assertIn("testes", plan.route)
+
+    def test_without_model_adapter_does_not_claim_execution(self):
+        report = OrchestrationPipeline(
+            allocator=ResourceAllocator(SystemResources(4, 8000))
+        ).run("implemente uma ferramenta")
+        self.assertEqual(report.status, "needs_model_adapter")
+        self.assertFalse(report.checks["worker_adapter_connected"])
+        self.assertIn("conecte um adaptador", report.final_answer)
+
+    def test_injected_worker_runs_all_nine_slots_and_reviews(self):
+        calls = []
+        def worker(role, task, context):
+            calls.append(role)
+            return f"{role}: revisado"
+        report = OrchestrationPipeline(
+            worker=worker,
+            allocator=ResourceAllocator(SystemResources(8, 16000)),
+        ).run("implemente e teste uma ferramenta")
+        self.assertEqual(len(calls), 9)
+        self.assertTrue(report.checks["all_roles_returned_output"])
+        self.assertEqual(report.status, "completed")
+
+
+if __name__ == "__main__":
+    unittest.main()
