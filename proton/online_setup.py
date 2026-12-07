@@ -105,3 +105,51 @@ def first_run_setup(force: bool = False) -> None:
         print(f"Configuração não salva: {exc}. O modo local foi mantido.")
         return
     print("Configuração salva em arquivo local com permissão 0600. Use /online test para testar a conexão.")
+
+
+def save_agent_model(role: str, model: str) -> None:
+    """Persist one specialist model override without changing provider credentials."""
+    from .agent_models import AGENT_PROFILES, validate_model_id
+    if role not in AGENT_PROFILES:
+        raise ValueError("Agente desconhecido. Consulte /agents.")
+    selected = validate_model_id(model)
+    try:
+        data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    models = data.setdefault("agent_models", {})
+    if not isinstance(models, dict):
+        models = {}
+        data["agent_models"] = models
+    if selected == "auto":
+        models.pop(role, None)
+    else:
+        models[role] = selected
+    CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    temporary = CONFIG_PATH.with_suffix(".tmp")
+    temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    try:
+        temporary.chmod(0o600)
+    except OSError:
+        pass
+    temporary.replace(CONFIG_PATH)
+    try:
+        CONFIG_PATH.chmod(0o600)
+    except OSError:
+        pass
+
+
+def configured_agent_worker():
+    """Build a role-aware router; all credentials remain in the private config file."""
+    provider = load_provider_config()
+    if not provider.get("enabled") or not provider.get("api_key"):
+        return None
+    from .agent_models import AgentModelRouter
+    try:
+        data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    agent_models = data.get("agent_models", {}) if isinstance(data, dict) else {}
+    return AgentModelRouter(provider, agent_models if isinstance(agent_models, dict) else {})
