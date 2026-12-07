@@ -377,13 +377,17 @@ def main() -> None:
                     state, label = labels.get(stage, ("idle", "Trabalhando"))
                     mascot.set_state(state)
                     print(paint("◆ " + label + "...", BLUE))
+                tool_call_limit = {"fraco": 1, "normal": 2, "medio": 3, "alto": 4, "max": 6}[current_mode]
                 online = configured_worker()
                 if online is None:
                     local_checkpoint = Path(__file__).resolve().parent.parent / "checkpoints" / "proton-evolved.pt"
                     if local_checkpoint.is_file():
                         from .orchestration.hybrid import experimental_local_worker
                         from .tool_runtime import AgentToolRuntime
-                        local_runtime = AgentToolRuntime(experimental_local_worker, workspace, approve_agent_action)
+                        local_runtime = AgentToolRuntime(
+                            experimental_local_worker, workspace, approve_agent_action,
+                            max_tool_calls=tool_call_limit,
+                        )
                         report = OrchestrationPipeline(worker=local_runtime).run(
                             argument, effort=MODE_EFFORT[current_mode], progress=show_progress,
                             agent_count=3,
@@ -400,8 +404,13 @@ def main() -> None:
                 else:
                     from .orchestration.hybrid import HybridWorker, experimental_local_worker
                     from .tool_runtime import AgentToolRuntime
-                    online_runtime = AgentToolRuntime(online, workspace, approve_agent_action)
-                    local_runtime = AgentToolRuntime(experimental_local_worker, workspace, approve_agent_action)
+                    online_runtime = AgentToolRuntime(
+                        online, workspace, approve_agent_action, max_tool_calls=tool_call_limit
+                    )
+                    local_runtime = AgentToolRuntime(
+                        experimental_local_worker, workspace, approve_agent_action,
+                        max_tool_calls=tool_call_limit,
+                    )
                     hybrid = HybridWorker(online_runtime, local=local_runtime)
                     from .time_context import current_time_context
                     report = OrchestrationPipeline(worker=hybrid).run(
