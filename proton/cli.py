@@ -53,6 +53,11 @@ HELP = """PROTON AGENT — COMANDOS
   /time                 mostra data, hora local e fuso em tempo real
   /initiative on|off    ativa ou pausa as iniciativas espontâneas
   /task <objetivo>      executa os agentes locais/online configurados
+  /plan <objetivo>      escolhe entre três estratégias ou uma personalizada
+  /mode <modo>          fraco | normal | medio | alto | max
+  /agents               mostra os papéis e o estado da orquestração
+  /search <pergunta>    pesquisa na internet e mostra as fontes
+  /wiki <assunto>       pesquisa na Wikipédia
   /online setup         configura ou altera o 9Router Proxy
   /online test          testa a conexão e o modelo online
   /online off           desativa o provedor online
@@ -107,6 +112,8 @@ def main() -> None:
     time_session = TimeAwareSession()
     from .initiative import InitiativeScheduler
     initiative = InitiativeScheduler(first_delay=60, repeat_delay=300)
+    from .planning_modes import MODE_EFFORT, normalize_mode, strategies, selected_strategy_prompt
+    current_mode = "normal"
     header(workspace)
     from .online_setup import first_run_setup
     first_run_setup()
@@ -195,6 +202,54 @@ def main() -> None:
                 else:
                     print("Uso: /initiative on | off")
                 continue
+            if command == "/mode":
+                if not argument:
+                    print("Modo atual:", current_mode)
+                    print("Disponíveis: fraco, normal, medio, alto, max")
+                else:
+                    current_mode = normalize_mode(argument)
+                    print(f"Modo alterado para {current_mode}.")
+                continue
+            if command == "/agents":
+                print("AGENTES — 3 executores, 3 analistas e 3 sintetizadores")
+                print("Analistas: revisam evidências, requisitos, erros, riscos e testes.")
+                print("Modo:", current_mode, "| revisões completas:", 3 if current_mode == "max" else (2 if current_mode == "alto" else 1))
+                print("Execução real depende do adaptador de modelo e das ferramentas autorizadas.")
+                continue
+            if command == "/search" or command == "/wiki":
+                if not argument:
+                    print("Uso: /search assunto | /wiki assunto")
+                    continue
+                from .research_web import search_web, search_wikipedia, format_sources
+                from .mascot import ProtonMascot
+                mascot = ProtonMascot()
+                mascot.set_state("research")
+                try:
+                    found = search_wikipedia(argument) if command == "/wiki" else search_web(argument)
+                    print(format_sources(found))
+                finally:
+                    mascot.set_state("idle")
+                continue
+            if command == "/plan":
+                if not argument:
+                    print("Uso: /plan descreva o que deseja fazer")
+                    continue
+                print("PROTON — ESCOLHA DE ESTRATÉGIA")
+                for option in strategies(argument):
+                    print(f"  [{option.number}] {option.title} — {option.description}")
+                print("  [4] Personalizado — escreva suas próprias instruções")
+                print("Você pode combinar 1, 2 e 3 (ex.: 1,3).")
+                selection = input("Seleção: ").strip()
+                try:
+                    selected = [int(part.strip()) for part in selection.split(",") if part.strip()]
+                    custom = input("Instruções personalizadas: ").strip() if 4 in selected else ""
+                    planned_prompt = selected_strategy_prompt(argument, selected, custom)
+                except (ValueError, TypeError) as exc:
+                    print(f"Plano cancelado: {exc}")
+                    continue
+                print("Estratégia selecionada. O pedido original foi preservado no briefing.")
+                argument = planned_prompt
+                command = "/task"
             if command == "/time":
                 from .time_context import current_time_context
                 clock = current_time_context()
@@ -265,9 +320,12 @@ def main() -> None:
                 from .orchestration import OrchestrationPipeline
                 from .orchestration.console import format_task_plan
                 from .online_setup import configured_worker
+                from .mascot import ProtonMascot
+                mascot = ProtonMascot()
+                mascot.set_state("plan")
                 online = configured_worker()
                 if online is None:
-                    report = OrchestrationPipeline().run(argument)
+                    report = OrchestrationPipeline().run(argument, effort=MODE_EFFORT[current_mode])
                     print(format_task_plan(report))
                     print(paint("Sem 9Router: somente planejamento; nenhum agente LLM executou a tarefa.", YELLOW))
                 else:
@@ -276,6 +334,7 @@ def main() -> None:
                     from .time_context import current_time_context
                     report = OrchestrationPipeline(worker=hybrid).run(
                         argument,
+                        effort=MODE_EFFORT[current_mode],
                         conversation_history=history,
                         environment_context={"clock": current_time_context()},
                     )
@@ -285,6 +344,7 @@ def main() -> None:
                     for check, passed in report.checks.items():
                         print(("  [OK] " if passed else "  [FALHOU] ") + check)
                     print("Status: " + report.status)
+                mascot.set_state("idle")
                 continue
             if command == "/evolve":
                 if not confirm("Iniciar neuroevolução local por 5 minutos? O aparelho pode aquecer e ficar lento."):
@@ -392,8 +452,14 @@ def main() -> None:
                 from .research_search import format_research_results, search_research_library
                 research_results = search_research_library(argument)
                 print(format_research_results(research_results))
+                if not research_results:
+                    try:
+                        from .research_web import search_web, format_sources
+                        print(format_sources(search_web(argument)))
+                    except (OSError, ValueError, TimeoutError) as exc:
+                        print(f"Pesquisa online indisponível: {exc}")
                 if not memory_results and not research_results:
-                    print('Ainda não encontrei isso. Adicione o tema com: python -m proton.research add "seu tema"')
+                    print('Ainda não encontrei isso. Use /wiki ou /search para pesquisar na internet.')
                 continue
             if command == "/list":
                 items = proton.memory.all()
