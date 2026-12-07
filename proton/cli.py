@@ -233,7 +233,7 @@ def main() -> None:
                 else:
                     from .orchestration.hybrid import HybridWorker, experimental_local_worker
                     hybrid = HybridWorker(online, local=experimental_local_worker)
-                    report = OrchestrationPipeline(worker=hybrid).run(argument)
+                    report = OrchestrationPipeline(worker=hybrid).run(argument, conversation_history=history)
                     print(format_task_plan(report))
                     print("\nRESULTADOS DOS AGENTES")
                     for group_name, outputs in (
