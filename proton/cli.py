@@ -6,6 +6,7 @@ import os
 import select
 import sys
 import threading
+import textwrap
 from pathlib import Path
 
 from .agent_tools import Workspace
@@ -33,23 +34,46 @@ def confirm(question: str) -> bool:
     return answer in {"s", "sim", "y", "yes"}
 
 
-def header(workspace: Workspace, mode: str = "normal", permission_mode: str = "manual") -> None:
-    width = 58
+def header(workspace: Workspace, mode: str = "normal", permission_mode: str = "manual", mascot=None) -> None:
+    width = 68
+    inner = width - 2
     local_checkpoint = Path(__file__).resolve().parent.parent / "checkpoints" / "proton-evolved.pt"
     model_label = (
         "núcleo neural local experimental" if local_checkpoint.is_file()
         else "núcleo local experimental"
     )
-    def line(value: str = "") -> None:
-        print(paint("│", BLUE) + " " + value[:width - 2].ljust(width - 2) + paint("│", BLUE))
+    art = mascot.art_lines() if mascot is not None else [" /\\_/\\ ", "( o.o ) ", " > ^ <  "]
+    def line(value: str = "", art_line: str = "") -> None:
+        left = value[:inner - 3]
+        right = art_line[:18]
+        body = left.ljust(inner - len(right)) + right
+        print(paint("│", BLUE) + " " + body[:inner].ljust(inner) + paint("│", BLUE))
     print(paint("╭" + "─" * width + "╮", BLUE))
-    line(paint("◈ PROTON", BOLD + CYAN) + paint("  /  AGENT TERMINAL", DIM))
-    line("Workspace  " + str(workspace.root))
-    line("Modelo     " + model_label)
+    line(paint("◈ PROTON", BOLD + CYAN) + paint("  /  AGENT TERMINAL", DIM), art[0])
+    line("Workspace  " + str(workspace.root), art[1])
+    line("Modelo     " + model_label, art[2])
     line("Modo       " + mode + "   ·   Permissões: " + permission_mode)
     line()
     print(paint("╰" + "─" * width + "╯", BLUE))
-    print(paint("  / para comandos · /plan para planejar · Ctrl+C para sair", DIM))
+    print(paint("  / para comandos · /plan <objetivo> para planejar · Ctrl+C para sair", DIM))
+
+
+def render_plan_cards(options) -> None:
+    width = 68
+    inner = width - 2
+    print(paint("  PROTON — ESCOLHA DE ESTRATÉGIA", BOLD + CYAN))
+    for option in options:
+        title = f"[{option.number}] {option.title}"
+        body = textwrap.wrap(option.description, width=inner - 4) or [""]
+        print(paint("  ╭" + "─" * (width - 4) + "╮", BLUE))
+        print(paint("  │", BLUE) + " " + paint(title[:inner - 2], BOLD + CYAN).ljust(inner - 2) + paint(" │", BLUE))
+        for part in body:
+            print(paint("  │", BLUE) + " " + part.ljust(inner - 2) + paint(" │", BLUE))
+        print(paint("  ╰" + "─" * (width - 4) + "╯", BLUE))
+    print(paint("  ╭" + "─" * (width - 4) + "╮", BLUE))
+    print(paint("  │ [4] Personalizado — escreva suas próprias instruções".ljust(inner + 1) + paint("│", BLUE))
+    print(paint("  ╰" + "─" * (width - 4) + "╯", BLUE))
+    print("  Você pode combinar 1, 2 e 3 (ex.: 1,3).")
 
 
 HELP = """PROTON AGENT — COMANDOS
@@ -135,7 +159,7 @@ def main() -> None:
     mascot = ProtonMascot()
     current_mode = "normal"
     permission_mode = "manual"
-    header(workspace, current_mode, permission_mode)
+    header(workspace, current_mode, permission_mode, mascot=mascot)
     mascot.set_state("idle")
     from .online_setup import first_run_setup
     first_run_setup()
@@ -399,14 +423,10 @@ def main() -> None:
                 if not argument:
                     print("Uso: /plan descreva o que deseja fazer")
                     continue
-                print("PROTON — ESCOLHA DE ESTRATÉGIA")
                 from .online_setup import configured_worker
                 plan_worker = configured_worker()
                 plan_options = strategies(argument, plan_worker)
-                for option in plan_options:
-                    print(f"  [{option.number}] {option.title} — {option.description}")
-                print("  [4] Personalizado — escreva suas próprias instruções")
-                print("Você pode combinar 1, 2 e 3 (ex.: 1,3).")
+                render_plan_cards(plan_options)
                 selection = input("Seleção: ").strip()
                 try:
                     selected = [int(part.strip()) for part in selection.split(",") if part.strip()]
