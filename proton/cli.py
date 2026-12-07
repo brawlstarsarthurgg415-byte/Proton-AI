@@ -52,23 +52,24 @@ def header(workspace: Workspace, mode: str = "normal", permission_mode: str = "m
     def line(value: str = "") -> None:
         print(paint("│", BLUE) + " " + value[:inner].ljust(inner) + " " + paint("│", BLUE))
 
-    def two_col(left: str = "", right: str = "") -> None:
+    def two_col(left: str = "", right: str = "", left_color: str = "", right_color: str = "") -> None:
         left_width = 43
         right_width = inner - left_width - 3
         left = left[:left_width].ljust(left_width)
         right = right[:right_width].ljust(right_width)
+        left = paint(left, left_color) if left_color else left
+        right = paint(right, right_color) if right_color else right
         print(paint("│", BLUE) + " " + left + " " + paint("│", BLUE) + " " + right + " " + paint("│", BLUE))
 
     border(True)
     if width >= 68:
-        two_col(paint("◈ PROTON", BOLD + CYAN) + paint("  /  AGENT TERMINAL", DIM), paint("DICAS RÁPIDAS", BOLD + YELLOW))
+        two_col("◈ PROTON  /  AGENT TERMINAL", "DICAS RÁPIDAS", BOLD + CYAN, BOLD + YELLOW)
         two_col("Bem-vindo de volta.", " /help      comandos")
-        two_col("", " /explore   investigar")
-        two_col(paint(art[0].center(43), orange), " /plan      planejar")
-        two_col(paint(art[1].center(43), orange), " /approve   executar")
-        two_col(paint(art[2].center(43), orange), " /reject    descartar")
-        two_col("", " /mode      esforço")
-        two_col(paint("Explore  →  Plan  →  Code  →  Commit", CYAN), " ")
+        tips = [" /explore   investigar", " /plan      planejar", " /approve   executar", " /reject    descartar", " /mode      esforço", " /help      todos os comandos", " "]
+        for index, mascot_line in enumerate(art):
+            tip = tips[index] if index < len(tips) else ""
+            two_col(mascot_line.center(43), tip, orange)
+        two_col("Explore  →  Plan  →  Code  →  Commit", "")
     else:
         line(paint("◈ PROTON", BOLD + CYAN) + paint("  /  AGENT TERMINAL", DIM))
         line("Bem-vindo de volta.")
