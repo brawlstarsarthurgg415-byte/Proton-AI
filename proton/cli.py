@@ -952,7 +952,8 @@ def main() -> None:
                             "original_message": prompt,
                             "history": history[-12:],
                             "sources": sources,
-                            "private_memory": private_memory,\n                            "collective_memory": collective_memory,
+                            "private_memory": private_memory,
+                            "collective_memory": collective_memory,
                         },
                     )
                     candidate = answer.strip()
