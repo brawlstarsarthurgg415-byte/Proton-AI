@@ -1,0 +1,88 @@
+"""First-run, opt-in setup for the optional 9Router Proxy."""
+from __future__ import annotations
+
+import getpass
+import json
+import os
+from pathlib import Path
+
+CONFIG_PATH = Path(os.environ.get(
+    "PROTON_CONFIG_DIR", str(Path.home() / ".config" / "proton")
+)) / "providers.json"
+DEFAULT_BASE_URL = "http://127.0.0.1:20128/v1"
+
+
+def load_provider_config() -> dict:
+    try:
+        data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        provider = data.get("ninerouter", {})
+        return provider if isinstance(provider, dict) else {}
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def save_provider_config(base_url: str, model: str, api_key: str) -> None:
+    if not base_url.startswith(("http://", "https://")):
+        raise ValueError("O endereço precisa começar com http:// ou https://.")
+    if not api_key.strip():
+        raise ValueError("A chave da API não pode ficar vazia.")
+    CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"ninerouter": {
+        "enabled": True,
+        "base_url": base_url.rstrip("/"),
+        "model": model.strip() or "auto",
+        "api_key": api_key.strip(),
+    }}
+    temporary = CONFIG_PATH.with_suffix(".tmp")
+    temporary.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    try:
+        temporary.chmod(0o600)
+    except OSError:
+        pass
+    temporary.replace(CONFIG_PATH)
+    try:
+        CONFIG_PATH.chmod(0o600)
+    except OSError:
+        pass
+
+
+def disable_provider() -> None:
+    if CONFIG_PATH.exists():
+        data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        data["ninerouter"] = {"enabled": False}
+        CONFIG_PATH.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        try:
+            CONFIG_PATH.chmod(0o600)
+        except OSError:
+            pass
+
+
+def configured_worker():
+    provider = load_provider_config()
+    if not provider.get("enabled") or not provider.get("api_key"):
+        return None
+    from .providers.ninerouter import NineRouterConfig, NineRouterWorker
+    return NineRouterWorker(NineRouterConfig(
+        base_url=str(provider.get("base_url", DEFAULT_BASE_URL)),
+        api_key=str(provider["api_key"]),
+        model=str(provider.get("model", "auto")),
+    ))
+
+
+def first_run_setup() -> None:
+    if load_provider_config():
+        return
+    print("\nPROTON — CONFIGURAÇÃO INICIAL")
+    print("Deseja habilitar agentes online pelo 9Router Proxy?")
+    print("  1. Sim, configurar agora")
+    print("  2. Não, usar somente o modo local")
+    print("  3. Perguntar depois")
+    choice = input("Escolha [2]: ").strip()
+    if choice != "1":
+        print("Modo local mantido. Você pode configurar depois com /online setup.")
+        return
+    base_url = input(f"Endereço do 9Router [{DEFAULT_BASE_URL}]: ").strip() or DEFAULT_BASE_URL
+    model = input("Modelo do 9Router [auto]: ").strip() or "auto"
+    api_key = getpass.getpass("Chave da API (não será exibida): ").strip()
+    save_provider_config(base_url, model, api_key)
+    print("Configuração salva com permissões privadas. Use /online test para testar a conexão.")
