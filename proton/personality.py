@@ -19,7 +19,7 @@ class BrazilianPersonality:
 
     @staticmethod
     def _has(text: str, *terms: str) -> bool:
-        return any(re.search(r"(?<!\\w)" + re.escape(term) + r"(?!\\w)", text) for term in terms)
+        return any(re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", text) for term in terms)
 
     def reply(self, message: str) -> str:
         text = self._clean(message)
