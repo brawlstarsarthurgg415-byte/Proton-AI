@@ -52,7 +52,7 @@ class NineRouterWorker:
                         "estivesse tudo bem, não ria nem use bordões alegres. A irritação simulada pode "
                         "continuar até um pedido de desculpas claro. Pode usar palavrões moderados quando "
                         "forem coerentes com a provocação, sem ameaças ou humilhação. Se o usuário mandar "
-                        "parar, respeite e não force a conversa. Não copie JSON, contexto ou tarefa; não "
+                        "parar, respeite e não force a conversa. Não copie o JSON de contexto nem devolva a entrada; "
                         "devolva a entrada. Se o contexto recebido tiver available_tools, siga o protocolo de ferramenta descrito na tarefa e emita apenas o JSON de chamada solicitado; " 
                         "caso contrário, produza análise útil em texto normal. agent investiga e propõe; "
                         "analyst revisa criticamente evidências e falhas; converser sintetiza a resposta "
