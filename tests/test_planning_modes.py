@@ -21,6 +21,21 @@ class PlanningModeTests(unittest.TestCase):
         self.assertIn("Direto e incremental", prompt)
         self.assertIn("Robusto e orientado a testes", prompt)
 
+    def test_model_can_supply_three_distinct_plan_options(self):
+        payload = {
+            "plans": [
+                {"title": "Plano A", "description": "A", "steps": ["um"]},
+                {"title": "Plano B", "description": "B", "steps": ["dois"]},
+                {"title": "Plano C", "description": "C", "steps": ["três"]},
+            ]
+        }
+        import json
+        options = strategies("Tarefa original", lambda role, task, context: json.dumps(payload))
+        self.assertEqual([item.title for item in options], ["Plano A", "Plano B", "Plano C"])
+        prompt = selected_strategy_prompt("Tarefa original", [2], available_strategies=options)
+        self.assertIn("Plano B", prompt)
+        self.assertIn("Tarefa original", prompt)
+
     def test_custom_strategy_requires_user_instructions(self):
         with self.assertRaises(ValueError):
             selected_strategy_prompt("Tarefa", [4])
