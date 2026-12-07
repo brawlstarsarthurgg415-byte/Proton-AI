@@ -46,6 +46,15 @@ def save_provider_config(base_url: str, model: str, api_key: str) -> None:
         pass
 
 
+def save_local_preference() -> None:
+    CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    CONFIG_PATH.write_text(json.dumps({"ninerouter": {"enabled": False}}, indent=2), encoding="utf-8")
+    try:
+        CONFIG_PATH.chmod(0o600)
+    except OSError:
+        pass
+
+
 def disable_provider() -> None:
     if CONFIG_PATH.exists():
         data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
@@ -79,6 +88,7 @@ def first_run_setup(force: bool = False) -> None:
     print("  3. Perguntar depois")
     choice = input("Escolha [2]: ").strip()
     if choice != "1":
+        save_local_preference()
         print("Modo local mantido. Você pode configurar depois com /online setup.")
         return
     base_url = input(f"Endereço do 9Router [{DEFAULT_BASE_URL}]: ").strip() or DEFAULT_BASE_URL
