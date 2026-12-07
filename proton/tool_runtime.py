@@ -87,10 +87,19 @@ class AgentToolRuntime:
         )
         result = self.worker(role, instruction, tool_context)
         for _ in range(self.max_tool_calls):
+            candidate = str(result).strip()
+            if candidate.startswith("```"):
+                candidate = candidate.split("\\n", 1)[-1].rsplit("```", 1)[0].strip()
             try:
-                request = json.loads(result)
+                request = json.loads(candidate)
             except (TypeError, json.JSONDecodeError):
-                return result
+                start, end = candidate.find("{"), candidate.rfind("}")
+                if start < 0 or end <= start:
+                    return result
+                try:
+                    request = json.loads(candidate[start:end + 1])
+                except json.JSONDecodeError:
+                    return result
             if not isinstance(request, dict) or not isinstance(request.get("tool"), str):
                 return result
             name = request["tool"]
