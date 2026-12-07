@@ -30,4 +30,4 @@ def format_task_plan(report: TaskReport) -> str:
         "│ Os nove papéis são funções planejadas; sem adaptador de modelo, não são nove IAs independentes.",
         "╰───────────────────────────────────────────────",
     ])
-    return "\\n".join(lines)
+    return "\n".join(lines)
