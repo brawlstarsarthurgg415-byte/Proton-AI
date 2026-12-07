@@ -34,9 +34,19 @@ class _Links(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "a" and self._href:
             title = re.sub(r"\s+", " ", " ".join(self._text)).strip()
-            if title and self._href.startswith("http"):
-                self.items.append({"title": title, "url": self._href})
+            href = "https:" + self._href if self._href.startswith("//") else self._href
+            if title and href.startswith("http"):
+                self.items.append({"title": title, "url": href})
             self._href, self._text = "", []
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _open_without_redirects(request, timeout: int):
+    return urllib.request.build_opener(_NoRedirect).open(request, timeout=timeout)
+
 
 def _request(url: str, timeout: int = 12) -> bytes:
     parsed = urllib.parse.urlparse(url)
@@ -51,7 +61,7 @@ def _request(url: str, timeout: int = 12) -> bytes:
     except socket.gaierror as exc:
         raise OSError("Não foi possível localizar o servidor.") from exc
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json,text/html"})
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    with _open_without_redirects(request, timeout) as response:
         final = urllib.parse.urlparse(response.geturl())
         if final.scheme != "https" or final.hostname != parsed.hostname:
             raise ValueError("Redirecionamento externo bloqueado.")
@@ -144,7 +154,7 @@ def download_to_workspace(url: str, destination: str, workspace) -> str:
     except socket.gaierror as exc:
         raise OSError("Não foi possível localizar o servidor.") from exc
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=20) as response:
+    with _open_without_redirects(request, 20) as response:
         final = urllib.parse.urlparse(response.geturl())
         if final.scheme != "https" or final.hostname != parsed.hostname:
             raise ValueError("Redirecionamento externo bloqueado.")
