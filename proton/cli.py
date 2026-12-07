@@ -116,9 +116,9 @@ def main() -> None:
     from .planning_modes import MODE_EFFORT, normalize_mode, strategies, selected_strategy_prompt
     from .mascot import ProtonMascot
     mascot = ProtonMascot()
-    mascot.set_state("idle")
     current_mode = "normal"
     header(workspace)
+    mascot.set_state("idle")
     from .online_setup import first_run_setup
     first_run_setup()
 
