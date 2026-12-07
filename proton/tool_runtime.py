@@ -28,14 +28,17 @@ class AgentToolRuntime:
     }
 
     def __init__(self, worker, workspace: Workspace, approval: Approval,
-                 max_tool_calls: int = 4) -> None:
+                 max_tool_calls: int = 4, event: Callable[[str, dict[str, Any]], None] | None = None) -> None:
         self.worker = worker
         self.workspace = workspace
         self.approval = approval
         self.max_tool_calls = max(0, min(6, max_tool_calls))
+        self.event = event
         self._approval_lock = threading.Lock()
 
     def _execute(self, name: str, args: dict[str, Any]) -> str:
+        if self.event:
+            self.event(name, args)
         if name == "search_web":
             return format_sources(search_web(str(args.get("query", ""))))
         if name == "search_wikipedia":
