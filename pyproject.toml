@@ -18,7 +18,8 @@ proton = "proton.cli:main"
 proton-chat = "proton.cli:main"
 proton-train = "proton.train:main"
 proton-collective = "proton.collective_cli:main"
-proton-research = "proton.research:main"\nproton-afk = "proton.afk_projects:main"
+proton-research = "proton.research:main"
+proton-afk = "proton.afk_projects:main"
 
 [tool.setuptools.packages.find]
 include = ["proton*"]
