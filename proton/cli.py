@@ -463,7 +463,7 @@ def main() -> None:
                 if not argument:
                     print("Uso: /explore descreva o que deseja investigar")
                     continue
-                previous_permission_mode = permission_mode
+                explore_permission_restore = permission_mode
                 permission_mode = "plan"
                 argument = (
                     "ETAPA EXPLORE — SOMENTE LEITURA. Investigue o workspace e fontes disponíveis; "
@@ -604,6 +604,10 @@ def main() -> None:
                         print(("  [OK] " if passed else "  [FALHOU] ") + check)
                     print("Status: " + report.status)
                 mascot.set_state("idle")
+                if explore_permission_restore is not None:
+                    permission_mode = explore_permission_restore
+                    explore_permission_restore = None
+                    print("Explore concluído. Permissões anteriores restauradas.")
                 continue
             if command == "/evolve":
                 if not confirm("Iniciar neuroevolução local por 5 minutos? O aparelho pode aquecer e ficar lento."):
