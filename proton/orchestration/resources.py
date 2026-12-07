@@ -61,10 +61,10 @@ class ResourceAllocator:
         text = task.casefold()
         score = 1
         weighted = {
-            2: ("explain", "summarize", "search", "find", "compare", "review"),
-            3: ("write", "create", "implement", "code", "debug", "analyze", "design"),
-            4: ("architecture", "refactor", "migrate", "integrate", "optimize", "multi-file"),
-            5: ("entire", "complete system", "production", "end-to-end", "from scratch", "security audit"),
+            2: ("explain", "summarize", "search", "find", "compare", "review", "explique", "resuma", "pesquise", "compare", "revise"),
+            3: ("write", "create", "implement", "code", "debug", "analyze", "design", "escreva", "crie", "criar", "implemente", "implementar", "programe", "programa", "depure", "analise", "analisar", "desenhe"),
+            4: ("architecture", "refactor", "migrate", "integrate", "optimize", "multi-file", "arquitetura", "refatore", "migração", "integre", "otimize", "multiplos arquivos"),
+            5: ("entire", "complete system", "production", "end-to-end", "from scratch", "security audit", "sistema completo", "ponta a ponta", "do zero", "auditoria de segurança"),
         }
         for weight, terms in weighted.items():
             if any(term in text for term in terms):
