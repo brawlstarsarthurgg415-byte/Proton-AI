@@ -889,8 +889,8 @@ def main() -> None:
             sources = []
             online_worker = None
             try:
-                from .online_setup import configured_worker
-                online_worker = configured_worker()
+                from .online_setup import configured_agent_worker
+                online_worker = configured_agent_worker()
             except (ImportError, OSError, RuntimeError, ValueError):
                 online_worker = None
 
@@ -982,7 +982,7 @@ def main() -> None:
                             "distinga incerteza e cite os links:\n" + source_text
                         )
                     answer = online_worker(
-                        "conversation-research" if sources else "conversation",
+                        "agent-1" if sources else "converser-1",
                         task,
                         {
                             "original_message": prompt,
