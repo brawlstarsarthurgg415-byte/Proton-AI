@@ -87,4 +87,4 @@ class TimeAwareSession:
             state["pending_activity"] = departure
         state["last_seen"] = current.isoformat(timespec="seconds")
         self._write(state)
-        return {"clock": current_time_context(current), "elapsed_seconds": elapsed_seconds, "return_notice": notice, "pending_activity": state.get("pending_activity")}
+        return {"clock": current_time_context(current), "elapsed_seconds": elapsed_seconds, "return_notice": notice, "pending_activity": pending if notice else state.get("pending_activity")}
