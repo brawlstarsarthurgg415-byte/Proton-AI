@@ -30,14 +30,14 @@ def strategies(goal: str, worker=None) -> tuple[Strategy, Strategy, Strategy]:
         request = (
             "Crie exatamente três planos diferentes para a tarefa original. Cada plano deve ter título, "
             "descrição curta e passos concretos; diferencie a estratégia, não apenas a redação. "
-            "Retorne somente JSON: {\\"plans\\":[{\\"title\\":... , \\"description\\":... , \\"steps\\":...}, ...]}. "
+            'Retorne somente JSON: {"plans":[{"title":"...","description":"...","steps":["..."]}, ...]}. '
             "Não execute nada. Pedido original: " + original
         )
         try:
             raw = worker("plan-generator", request, {"original_message": original})
             candidate = str(raw).strip()
-            start, end = candidate.find("{"), candidate.rfind("}")
-            payload = json.loads(candidate[start:end + 1]) if start >= 0 and end > start else {}
+            start_json, end_json = candidate.find("{"), candidate.rfind("}")
+            payload = json.loads(candidate[start_json:end_json + 1]) if start_json >= 0 and end_json > start_json else {}
             plans = payload.get("plans", [])
             if isinstance(plans, list) and len(plans) == 3:
                 generated = []
@@ -48,8 +48,11 @@ def strategies(goal: str, worker=None) -> tuple[Strategy, Strategy, Strategy]:
                     description = str(item.get("description", "")).strip()
                     steps = item.get("steps", "")
                     if isinstance(steps, list):
-                        steps = "\\n".join(str(step) for step in steps)
-                    prompt = f"Atue como especialista sênior. Estratégia: {title}.\n{description}\nEtapas:\\n{steps}\nPedido original: {original}"
+                        steps = "\n".join(str(step) for step in steps)
+                    prompt = (
+                        f"Atue como especialista sênior. Estratégia: {title}.\n"
+                        f"{description}\nEtapas:\n{steps}\nPedido original: {original}"
+                    )
                     generated.append(Strategy(index, title[:90], description[:240], prompt))
                 return tuple(generated)
         except (OSError, RuntimeError, ValueError, TypeError, json.JSONDecodeError):
