@@ -111,10 +111,14 @@ def main() -> None:
             path_value = str(arguments["path"])
             content_value = str(arguments["content"])
             target = workspace.resolve(path_value)
-            if not confirm(f"A IA quer gravar {target}. Autorizar?"):
+            expected_current = target.read_text(encoding="utf-8") if target.is_file() else None
+            preview = workspace.preview_write_file(path_value, content_value)
+            print("PRÉVIA DA ALTERAÇÃO — nenhum arquivo foi modificado:")
+            print(preview[:12000])
+            if not confirm(f"Aplicar esta alteração em {target}?"):
                 return "A gravação foi recusada pelo usuário; nenhum arquivo foi alterado."
-            saved, diff = workspace.write_file(path_value, content_value)
-            return f"Arquivo salvo: {saved.relative_to(workspace.root)}\n{diff}"
+            saved, diff = workspace.apply_proposed_write(path_value, content_value, expected_current)
+            return f"Arquivo salvo: {saved.relative_to(workspace.root)}\\n{diff}"
         if name == "run_command":
             command_value = str(arguments["command"])
             if not confirm(f"A IA quer executar: {command_value}. Autorizar?"):
