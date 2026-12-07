@@ -119,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
             for p in sorted(root.iterdir())[:200]: entries.append({"name":p.name,"kind":"pasta" if p.is_dir() else "arquivo"})
             self.send_json(200,{"entries":entries}); return
         if path=="/api/mcp/servers":
-            cfg=_read_config(); self.send_json(200,{"servers":[{"id":s["id"],"name":s["name"],"url":s["url"],"connected":bool(s.get("tools")),"tools":[{"name":t.get("name"),"description":t.get("description","")[:180]} for t in s.get("tools",[])]} for s in cfg.get("mcp_servers",[])]}); return
+            cfg=_read_config(); self.send_json(200,{"servers":[{"id":s["id"],"name":s["name"],"url":s["url"],"connected":bool(s.get("tools")),"tools":[{"name":t.get("name"),"description":t.get("description","")[:180],"inputSchema":t.get("inputSchema",{})} for t in s.get("tools",[])]} for s in cfg.get("mcp_servers",[])]}); return
         if path=="/api/plugins":
             cfg=_read_config(); items=[]; skills_root=Path(__file__).resolve().parent.parent/"skills"
             for skill_file in sorted(skills_root.glob("*/SKILL.md")):
@@ -197,7 +197,7 @@ class Handler(BaseHTTPRequestHandler):
                 server={"id":secrets.token_hex(8),"name":name,"url":url,"token":token}
                 server=_connect_mcp(server)
                 cfg=_read_config(); cfg.setdefault("mcp_servers",[]).append(server); _write_config(cfg)
-                self.send_json(201,{"id":server["id"],"name":name,"tools":[{"name":t.get("name"),"description":t.get("description","")} for t in server.get("tools",[])]}); return
+                self.send_json(201,{"id":server["id"],"name":name,"tools":[{"name":t.get("name"),"description":t.get("description",""),"inputSchema":t.get("inputSchema",{})} for t in server.get("tools",[])]}); return
             if path=="/api/mcp/call":
                 sid=str(data.get("server_id","")); tool=str(data.get("tool","")); args=data.get("arguments",{})
                 if not isinstance(args,dict): raise ValueError("Argumentos da ferramenta devem ser um objeto.")
