@@ -1,0 +1,46 @@
+{
+  "schema": "proton-open-knowledge-v1",
+  "policy": "Download only official project documentation from repositories with an explicitly recognized permissive repository license. Do not download model weights or datasets automatically.",
+  "sources": [
+    {
+      "id": "cognee",
+      "name": "Cognee",
+      "repository": "topoteretes/cognee",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "topics": ["agent memory", "knowledge graphs", "retrieval"]
+    },
+    {
+      "id": "smolagents",
+      "name": "Hugging Face smolagents",
+      "repository": "huggingface/smolagents",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "topics": ["agents", "tool use", "orchestration"]
+    },
+    {
+      "id": "langgraph",
+      "name": "LangGraph",
+      "repository": "langchain-ai/langgraph",
+      "branch": "main",
+      "license": "MIT",
+      "topics": ["multi-agent orchestration", "state machines", "workflows"]
+    },
+    {
+      "id": "camel",
+      "name": "CAMEL-AI",
+      "repository": "camel-ai/camel",
+      "branch": "master",
+      "license": "Apache-2.0",
+      "topics": ["agent societies", "multi-agent collaboration", "evaluation"]
+    },
+    {
+      "id": "transformers",
+      "name": "Hugging Face Transformers",
+      "repository": "huggingface/transformers",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "topics": ["model architectures", "tokenizers", "inference"]
+    }
+  ]
+}
