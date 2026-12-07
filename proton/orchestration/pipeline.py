@@ -1,6 +1,7 @@
 """Auditable multi-role pipeline with injectable worker adapters."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from typing import Callable, Protocol
 
@@ -65,23 +66,32 @@ class OrchestrationPipeline:
         report = TaskReport(plan=plan, status="executing")
         shared = {"plan": plan.to_dict(), "outputs": report.agent_outputs}
 
-        for role in plan.agent_assignments:
-            report.agent_outputs[role] = self._call(role, goal, shared)
+        # Run each stage concurrently, capped at three to protect phones
+        # and avoid flooding a local proxy/provider with nine requests.
+        workers = max(1, min(3, plan.budget.parallel_workers))
 
+        def run_group(roles: tuple[str, ...], task: str, context: dict) -> dict[str, str]:
+            with ThreadPoolExecutor(max_workers=min(workers, len(roles) or 1)) as pool:
+                outputs = list(pool.map(lambda role: self._call(role, task, context), roles))
+            return dict(zip(roles, outputs))
+
+        report.agent_outputs = run_group(plan.agent_assignments, goal, shared)
         review_context = {**shared, "agent_outputs": dict(report.agent_outputs)}
-        for role in plan.analyst_assignments:
-            report.analyst_outputs[role] = self._call(
-                role, "Revise criticamente o trabalho dos agentes; identifique erros, lacunas e testes.", review_context
-            )
+        report.analyst_outputs = run_group(
+            plan.analyst_assignments,
+            "Revise criticamente o trabalho dos agentes; identifique erros, lacunas e testes.",
+            review_context,
+        )
 
         synthesis_context = {
             **review_context,
             "analyst_outputs": dict(report.analyst_outputs),
         }
-        for role in plan.conversation_assignments:
-            report.conversation_outputs[role] = self._call(
-                role, "Proponha uma resposta clara, consistente e fiel ao pedido.", synthesis_context
-            )
+        report.conversation_outputs = run_group(
+            plan.conversation_assignments,
+            "Proponha uma resposta clara, consistente e fiel ao pedido.",
+            synthesis_context,
+        )
 
         all_outputs = (
             list(report.agent_outputs.values())
