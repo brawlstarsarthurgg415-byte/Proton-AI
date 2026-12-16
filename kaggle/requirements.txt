@@ -1,0 +1,4 @@
+# Do not reinstall torch: Kaggle provides a CUDA-enabled PyTorch build.
+transformers>=4.57.3,<5
+accelerate>=1.10,<2
+safetensors>=0.4.5
