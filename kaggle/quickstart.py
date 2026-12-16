@@ -15,6 +15,12 @@ if not WORKDIR.exists():
         ["git", "clone", "--depth", "1", "--branch", BRANCH, REPOSITORY, str(WORKDIR)],
         check=True,
     )
+else:
+    subprocess.run(["git", "-C", str(WORKDIR), "fetch", "origin", BRANCH], check=True)
+    subprocess.run(
+        ["git", "-C", str(WORKDIR), "checkout", "-B", BRANCH, "FETCH_HEAD"],
+        check=True,
+    )
 
 requirements = WORKDIR / "kaggle" / "requirements.txt"
 subprocess.run(
