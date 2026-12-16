@@ -123,7 +123,7 @@ def main():
             import re
             while time.time() < deadline and tunnel.poll() is None:
                 try:
-                    match = re.search(r"https://[a-z0-9-]+\\.trycloudflare\\.com", log_path.read_text(encoding="utf-8", errors="replace"))
+                    match = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", log_path.read_text(encoding="utf-8", errors="replace"))
                     if match: tunnel_url = match.group(0); break
                 except OSError: pass
                 time.sleep(1)
