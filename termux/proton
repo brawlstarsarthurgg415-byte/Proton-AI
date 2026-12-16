@@ -4,8 +4,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 CONFIG_DIR="$HOME/.config/proton"; CONFIG="$CONFIG_DIR/config.json"
 PIDFILE="$CONFIG_DIR/receiver.pid"; LOGFILE="$CONFIG_DIR/receiver.log"
 mkdir -p "$CONFIG_DIR"; chmod 700 "$CONFIG_DIR"
-CMD="$1"
-if [ -z "$CMD" ]; then CMD=help; fi
+CMD="${1:-help}"
 save_config() {
 python - "$CONFIG" "$1" "$2" <<'PY'
 import json,os,sys
