@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18"><title>Proton IA Beta</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#111a2b;--line:#263650;--muted:#93a4bd;--text:#edf3ff;--accent:#6c8cff;--cyan:#55d9ef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;height:100dvh}
+.app{height:100dvh;display:grid;grid-template-columns:245px 1fr;max-width:1200px;margin:auto}.side{background:#0d1422;border-right:1px solid var(--line);padding:17px;display:flex;flex-direction:column;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:850;font-size:18px;letter-spacing:.04em}.mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--cyan),var(--accent));display:grid;place-items:center;color:#06111e;font-weight:950}
+.new{background:#18243a;border:1px solid #314667;color:var(--text);border-radius:11px;padding:11px;text-align:left;font-weight:650}.side small{color:var(--muted)}
+.main{min-width:0;display:flex;flex-direction:column}.head{height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--line)}
+.head strong{font-size:15px}.pill{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:5px 9px;border-radius:20px}.pill.ok{color:#73e7b0;border-color:#285e4c}
+.feed{flex:1;overflow:auto;padding:24px max(18px,calc((100% - 760px)/2));display:flex;flex-direction:column;gap:18px}.welcome{margin:auto 0;text-align:center;color:var(--muted)}.welcome h1{color:var(--text);font-size:26px;margin:0 0 8px}
+.bubble{max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere;padding:14px 16px;border-radius:16px}.assistant{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}.user{align-self:flex-end;background:#233d67;border:1px solid #355b91}
+.composer-wrap{padding:14px 18px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}.controls{max-width:760px;margin:0 auto 9px;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}
+.controls select{background:#111a2b;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px}.composer{max-width:760px;margin:auto;display:flex;gap:9px;align-items:end;background:#111a2b;border:1px solid #344968;border-radius:17px;padding:9px}
+.composer textarea{flex:1;min-width:0;max-height:150px;min-height:43px;resize:vertical;background:transparent;color:var(--text);border:0;outline:0;padding:10px;font:inherit}
+.send{width:44px;height:44px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--cyan),var(--accent));color:#07111e;font-size:19px;font-weight:900}.send:disabled{opacity:.5}.foot{text-align:center;color:#71829c;font-size:11px;margin:8px 0 0}.mobile-brand{display:none}
+@media(max-width:650px){.app{grid-template-columns:1fr}.side{display:none}.head{height:56px;padding:0 14px}.feed{padding:18px 13px}.bubble{max-width:96%}.composer-wrap{padding:10px 10px max(12px,env(safe-area-inset-bottom))}.mobile-brand{display:block;font-weight:800}}
+</style></head>
+<body><div class="app">
+<aside class="side"><div class="brand"><div class="mark">P</div><span>PROTON IA <span style="color:var(--cyan)">BETA</span></span></div><button class="new" id="newChat">＋ Nova conversa</button><small>SESSÃO ATUAL</small><div style="color:var(--muted);font-size:13px">Conversa com os agentes Proton</div><div style="margin-top:auto;color:var(--muted);font-size:12px">Executando no Termux<br>Modelo e agentes no Kaggle</div></aside>
+<main class="main"><header class="head"><span class="mobile-brand">PROTON IA BETA</span><strong>Conversa</strong><span id="connection" class="pill">Verificando Kaggle…</span></header>
+<section id="feed" class="feed" aria-live="polite"><div class="welcome" id="welcome"><h1>Como posso ajudar?</h1><div>Uma missão pode ser dividida entre os agentes especializados.</div></div></section>
+<div class="composer-wrap"><div class="controls"><label for="effort">Esforço dos agentes</label><select id="effort"><option>Low</option><option>Medium</option><option>High</option><option>Very High</option><option selected>Maximum</option></select></div>
+<form id="form" class="composer"><textarea id="message" rows="1" maxlength="4000" aria-label="Mensagem" placeholder="Pergunte qualquer coisa ao Proton…"></textarea><button class="send" id="send" type="submit" aria-label="Enviar">↑</button></form>
+<div class="foot">Qwen e agentes no Kaggle. A sessão Kaggle precisa permanecer ativa.</div></div></main></div>
+<script>
+const $=id=>document.getElementById(id),feed=$("feed");
+function bubble(text,role){const welcome=$("welcome");if(welcome)welcome.remove();const el=document.createElement("div");el.className="bubble "+role;el.textContent=text;feed.append(el);feed.scrollTop=feed.scrollHeight}
+async function status(){try{const r=await fetch("/api/status");const d=await r.json();$("connection").textContent=d.connected?"Kaggle conectado":"Kaggle desconectado";$("connection").className="pill"+(d.connected?" ok":"")}catch{$("connection").textContent="Receiver offline"}}
+$("form").addEventListener("submit",async e=>{e.preventDefault();const message=$("message").value.trim();if(!message)return;bubble(message,"user");$("message").value="";$("send").disabled=true;$("connection").textContent="Agentes trabalhando…";try{const r=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,effort:$("effort").value})});const d=await r.json();if(!r.ok)throw new Error(d.detail||d.error||"Falha ao enviar");bubble(d.reply,"assistant")}catch(err){bubble("Não consegui acessar o Proton no Kaggle: "+err.message,"assistant")}finally{$("send").disabled=false;status();$("message").focus()}});
+$("message").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("form").requestSubmit()}});
+$("newChat").addEventListener("click",()=>{feed.replaceChildren();const w=document.createElement("div");w.className="welcome";w.id="welcome";const h=document.createElement("h1");h.textContent="Nova conversa";const p=document.createElement("div");p.textContent="O que vamos construir hoje?";w.append(h,p);feed.append(w)});
+status();setInterval(status,20000);
+</script></body></html>
