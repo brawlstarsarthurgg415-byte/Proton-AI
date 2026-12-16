@@ -70,7 +70,33 @@ def main():
     print("OK: agentes registrados:", len(status["agents"]))
     print("OK: GPUs utilizadas:", status["devices"])
     print("OK: histórico:", status["history_file"])
-    print("\n=== Credencial da API ===")
+    print("\\n=== Teste rápido de inferência ===")
+    smoke = team.run("Responda apenas: PROTON TESTE OK", effort="Low")
+    if not smoke.get("final_answer"):
+        raise RuntimeError("O teste de inferência não produziu resposta.")
+    print("OK: planejamento, especialista, QA e diretor responderam.")
+    print("\\n=== Teste local da API ===")
+    import proton_api, threading, urllib.request
+    from http.server import ThreadingHTTPServer
+    proton_api.TEAM = team
+    proton_api.API_KEY = key
+    test_server = ThreadingHTTPServer(("127.0.0.1", 0), proton_api.Handler)
+    test_thread = threading.Thread(target=test_server.serve_forever, daemon=True)
+    test_thread.start()
+    test_port = test_server.server_address[1]
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{test_port}/health", timeout=5) as response:
+            assert response.status == 200
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{test_port}/v1/status",
+            headers={"Authorization": "Bearer " + key})
+        with urllib.request.urlopen(request, timeout=5) as response:
+            assert response.status == 200
+        print("OK: health e autenticação da API.")
+    finally:
+        test_server.shutdown()
+        test_server.server_close()
+    print("\\n=== Credencial da API ===")
     print("API KEY (guarde em local privado; não publique):")
     print(key)
     print("A chave também está em:", key_path)
