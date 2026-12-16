@@ -1,0 +1,56 @@
+#!/data/data/com.termux/files/usr/bin/bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+CONFIG_DIR="$HOME/.config/proton"; CONFIG="$CONFIG_DIR/config.json"
+PIDFILE="$CONFIG_DIR/receiver.pid"; LOGFILE="$CONFIG_DIR/receiver.log"
+mkdir -p "$CONFIG_DIR"; chmod 700 "$CONFIG_DIR"
+CMD="$1"
+if [ -z "$CMD" ]; then CMD=help; fi
+save_config() {
+python - "$CONFIG" "$1" "$2" <<'PY'
+import json,os,sys
+path,endpoint,key=sys.argv[1:4]; tmp=path+".tmp"
+with open(tmp,"w",encoding="utf-8") as f: json.dump({"endpoint":endpoint.rstrip("/"),"api_key":key},f)
+os.chmod(tmp,0o600); os.replace(tmp,path)
+PY
+}
+case "$CMD" in
+ install) echo "Instalado. Configure: proton connect" ;;
+ connect)
+  read -r -p "URL HTTPS do relay Kaggle: " ENDPOINT
+  ENDPOINT="$(printf '%s' "$ENDPOINT" | sed 's:/*$::')"
+  case "$ENDPOINT" in https://*) ;; *) echo "Use uma URL HTTPS."; exit 1;; esac
+  read -r -s -p "Chave da API Proton (oculta): " APIKEY; echo
+  [ -n "$APIKEY" ] || { echo "Chave vazia."; exit 1; }
+  save_config "$ENDPOINT" "$APIKEY"; unset APIKEY; echo "Conexão salva em arquivo privado."
+  ;;
+ start)
+  [ -f "$CONFIG" ] || { echo "Configure primeiro: proton connect"; exit 1; }
+  if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then echo "Proton já está rodando."
+  else
+   nohup python "$ROOT/proton_receiver.py" >>"$LOGFILE" 2>&1 </dev/null & echo $! > "$PIDFILE"; sleep 1
+   if kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+    echo "Painel: http://127.0.0.1:8080"
+    if command -v termux-open-url >/dev/null 2>&1; then termux-open-url "http://127.0.0.1:8080"; fi
+   else echo "Falha ao iniciar. Use proton logs"; exit 1; fi
+  fi
+  ;;
+ stop)
+  if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then kill "$(cat "$PIDFILE")"; rm -f "$PIDFILE"; echo "Proton parado."
+  else rm -f "$PIDFILE"; echo "Proton não estava rodando."; fi
+  ;;
+ status)
+  if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then echo "Receiver: rodando (PID $(cat "$PIDFILE"))"; echo "Painel: http://127.0.0.1:8080"; else echo "Receiver: parado"; fi
+  if [ -f "$CONFIG" ]; then echo "Configuração: salva"; else echo "Configuração: ausente"; fi
+  ;;
+ logs) [ -f "$LOGFILE" ] && tail -n 60 "$LOGFILE" || echo "Sem logs ainda." ;;
+ update)
+  git -C "$HOME/Proton-AI" fetch --depth 1 origin Proton-IA-Kaggle-V1-beta
+  git -C "$HOME/Proton-AI" checkout -B Proton-IA-Kaggle-V1-beta FETCH_HEAD
+  echo "Atualizado. Reinicie com proton stop && proton start"
+  ;;
+ help|--help|-h)
+  echo "proton connect | start | status | logs | stop | update"
+  ;;
+ *) echo "Comando desconhecido. Use proton help"; exit 2 ;;
+esac
