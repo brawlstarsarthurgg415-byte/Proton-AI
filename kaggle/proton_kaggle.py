@@ -288,21 +288,22 @@ class ProtonTeam:
         plan = self._plan(task, effort)
         print(f"Planejamento: {len(plan['subtasks'])} recortes")
 
+        pending = list(enumerate(plan["subtasks"]))
+        completed_by_id: dict[str, dict[str, str]] = {}
+        results: list[dict[str, str]] = []
+
         def execute_one(index_and_item: tuple[int, dict[str, Any]]) -> dict[str, str]:
             index, item = index_and_item
             device = self.runtime.devices[index % len(self.runtime.devices)]
-            dependencies = [
-                self._ask(
-                    "Diretor",
-                    "Resuma o que a equipe precisa considerar antes desta etapa.",
-                    context=json.dumps(item.get("depends_on", []), ensure_ascii=False),
-                    tokens=100,
-                    device=device,
-                )
-            ] if item.get("depends_on") else []
+            dependency_results = [
+                completed_by_id[dep]
+                for dep in item.get("depends_on", [])
+                if dep in completed_by_id
+            ]
             context = (
                 f"Missão: {task}\nPlano: {json.dumps(plan, ensure_ascii=False)}\n"
-                f"Pré-requisitos: {' '.join(dependencies)}"
+                f"Resultados dos pré-requisitos: "
+                f"{json.dumps(dependency_results, ensure_ascii=False)}"
             )
             result = self._ask(
                 item["agent"], item["task"], context,
@@ -312,9 +313,23 @@ class ProtonTeam:
             print(f"Concluído {item['id']} por {item['agent']} na GPU {device}")
             return {"id": item["id"], "agent": item["agent"], "task": item["task"], "result": result}
 
-        workers = min(settings["parallel"], len(self.runtime.devices), len(plan["subtasks"]))
-        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as executor:
-            results = list(executor.map(execute_one, enumerate(plan["subtasks"])))
+        while pending:
+            ready = [
+                pair for pair in pending
+                if all(dep in completed_by_id for dep in pair[1].get("depends_on", []))
+            ]
+            if not ready:
+                # Break malformed/cyclic dependency graphs safely instead of looping forever.
+                ready = [pending[0]]
+                print("Aviso: dependência ausente ou cíclica; executando o próximo recorte sem ela.")
+            workers = min(settings["parallel"], len(self.runtime.devices), len(ready))
+            with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as executor:
+                batch_results = list(executor.map(execute_one, ready))
+            results.extend(batch_results)
+            for result in batch_results:
+                completed_by_id[result["id"]] = result
+            ready_ids = {item["id"] for _, item in ready}
+            pending = [pair for pair in pending if pair[1]["id"] not in ready_ids]
 
         # One bounded peer handoff per specialist, never an unbounded agent loop.
         handoffs = []
