@@ -24,7 +24,6 @@ case "$CMD" in
   save_config "$ENDPOINT" "$APIKEY"; unset APIKEY; echo "Conexão salva em arquivo privado."
   ;;
  start)
-  [ -f "$CONFIG" ] || { echo "Configure primeiro: proton connect"; exit 1; }
   if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then echo "Proton já está rodando."
   else
    nohup python "$ROOT/proton_receiver.py" >>"$LOGFILE" 2>&1 </dev/null & echo $! > "$PIDFILE"; sleep 1
