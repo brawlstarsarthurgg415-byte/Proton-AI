@@ -1,6 +1,6 @@
 """One-command Kaggle installer/launcher for Proton IA Beta."""
 from __future__ import annotations
-import argparse, os, secrets, subprocess, sys
+import argparse, os, secrets, subprocess, sys, platform, urllib.request, time
 from pathlib import Path
 
 REPO = "https://github.com/brawlstarsarthurgg415-byte/Proton-AI.git"
@@ -18,6 +18,7 @@ def main():
     parser.add_argument("--port", type=int, default=7860)
     parser.add_argument("--max-gpus", type=int, default=2)
     parser.add_argument("--skip-install", action="store_true")
+    parser.add_argument("--no-relay", action="store_true")
     args, _unknown = parser.parse_known_args()
 
     if not Path("/kaggle/working").exists():
@@ -49,10 +50,8 @@ def main():
     DATA.mkdir(parents=True, exist_ok=True)
     key_path = DATA / "api_key.txt"
     key = os.environ.get("PROTON_API_KEY")
-    if not key and key_path.exists():
-        key = key_path.read_text(encoding="utf-8").strip()
-    if not key:
-        key = "proton_" + secrets.token_urlsafe(36)
+    # Rotate API key at each launch because the previous key may have been exposed.
+    key = "proton_" + secrets.token_urlsafe(36)
     os.environ["PROTON_API_KEY"] = key
     key_path.write_text(key + "\n", encoding="utf-8")
     try:
@@ -105,9 +104,45 @@ def main():
     print("API KEY (guarde em local privado; não publique):")
     print(key)
     print("A chave também está em:", key_path)
-    print("\nA API ficará acessível dentro da sessão Kaggle em localhost.")
-    print("Para conectar o Termux pela internet será necessário configurar o relay seguro.")
-    serve(team, host="127.0.0.1", port=args.port)
+    api_server = ThreadingHTTPServer(("127.0.0.1", args.port), proton_api.Handler)
+    api_thread = threading.Thread(target=api_server.serve_forever, daemon=True)
+    api_thread.start()
+    print("Proton API pronta em http://127.0.0.1:%s" % args.port, flush=True)
+    if not args.no_relay:
+        if platform.machine().lower() not in ("x86_64", "amd64"): raise RuntimeError("Cloudflare Tunnel exige Kaggle x86_64 nesta versão.")
+        cloudflared = ROOT / "kaggle" / "cloudflared"
+        if not cloudflared.exists():
+            print("Baixando Cloudflare Tunnel oficial...", flush=True)
+            urllib.request.urlretrieve("https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64", cloudflared)
+            cloudflared.chmod(0o700)
+        log_path = DATA / "cloudflared.log"
+        with open(log_path, "w", encoding="utf-8") as log_file:
+            tunnel = subprocess.Popen([str(cloudflared), "tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:%s" % args.port], stdout=log_file, stderr=subprocess.STDOUT)
+            tunnel_url = None
+            deadline = time.time() + 90
+            import re
+            while time.time() < deadline and tunnel.poll() is None:
+                try:
+                    match = re.search(r"https://[a-z0-9-]+\\.trycloudflare\\.com", log_path.read_text(encoding="utf-8", errors="replace"))
+                    if match: tunnel_url = match.group(0); break
+                except OSError: pass
+                time.sleep(1)
+            if not tunnel_url:
+                tunnel.terminate()
+                raise RuntimeError("Túnel não iniciou. Consulte " + str(log_path))
+            print("\\n=== CONEXÃO TERMUX ===", flush=True)
+            print("RELAY_URL=" + tunnel_url, flush=True)
+            print("API_KEY=" + key, flush=True)
+            print("Guarde os dados em privado. O endereço muda ao reiniciar.", flush=True)
+            try:
+                while tunnel.poll() is None: time.sleep(2)
+            except KeyboardInterrupt:
+                print("Encerrando Proton e túnel...", flush=True)
+                tunnel.terminate()
+                api_server.shutdown()
+    else:
+        print("Relay desativado. API somente localhost.", flush=True)
+        api_server.serve_forever()
 
 if __name__ == "__main__":
     main()
