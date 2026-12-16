@@ -92,7 +92,12 @@ def main():
             headers={"Authorization": "Bearer " + key})
         with urllib.request.urlopen(request, timeout=5) as response:
             assert response.status == 200
-        print("OK: health e autenticação da API.")
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{test_port}/v1/status", timeout=5)
+            raise AssertionError("A API aceitou uma requisição sem chave.")
+        except urllib.error.HTTPError as exc:
+            assert exc.code == 401
+        print("OK: health, autenticação válida e bloqueio sem chave.")
     finally:
         test_server.shutdown()
         test_server.server_close()
@@ -102,7 +107,7 @@ def main():
     print("A chave também está em:", key_path)
     print("\nA API ficará acessível dentro da sessão Kaggle em localhost.")
     print("Para conectar o Termux pela internet será necessário configurar o relay seguro.")
-    serve(team, host="0.0.0.0", port=args.port)
+    serve(team, host="127.0.0.1", port=args.port)
 
 if __name__ == "__main__":
     main()
