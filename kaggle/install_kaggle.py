@@ -18,7 +18,7 @@ def main():
     parser.add_argument("--port", type=int, default=7860)
     parser.add_argument("--max-gpus", type=int, default=2)
     parser.add_argument("--skip-install", action="store_true")
-    args = parser.parse_args()
+    args, _unknown = parser.parse_known_args()
 
     if not Path("/kaggle/working").exists():
         raise SystemExit("Este instalador foi feito para executar dentro do Kaggle.")
