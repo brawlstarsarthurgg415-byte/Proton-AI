@@ -69,12 +69,12 @@ def main():
     print("OK: agentes registrados:", len(status["agents"]))
     print("OK: GPUs utilizadas:", status["devices"])
     print("OK: histórico:", status["history_file"])
-    print("\\n=== Teste rápido de inferência ===")
+    print("\n=== Teste rápido de inferência ===")
     smoke = team.run("Responda apenas: PROTON TESTE OK", effort="Low")
     if not smoke.get("final_answer"):
         raise RuntimeError("O teste de inferência não produziu resposta.")
     print("OK: planejamento, especialista, QA e diretor responderam.")
-    print("\\n=== Teste local da API ===")
+    print("\n=== Teste local da API ===")
     import proton_api, threading, urllib.request
     from http.server import ThreadingHTTPServer
     proton_api.TEAM = team
@@ -100,11 +100,7 @@ def main():
     finally:
         test_server.shutdown()
         test_server.server_close()
-    print("\\n=== Credencial da API ===")
-    print("API KEY (guarde em local privado; não publique):")
-    print(key)
-    print("A chave também está em:", key_path)
-    api_server = ThreadingHTTPServer(("127.0.0.1", args.port), proton_api.Handler)
+        api_server = ThreadingHTTPServer(("127.0.0.1", args.port), proton_api.Handler)
     api_thread = threading.Thread(target=api_server.serve_forever, daemon=True)
     api_thread.start()
     print("Proton API pronta em http://127.0.0.1:%s" % args.port, flush=True)
@@ -130,7 +126,7 @@ def main():
             if not tunnel_url:
                 tunnel.terminate()
                 raise RuntimeError("Túnel não iniciou. Consulte " + str(log_path))
-            print("\\n=== CONEXÃO TERMUX ===", flush=True)
+            print("\n=== CONEXÃO TERMUX ===", flush=True)
             print("RELAY_URL=" + tunnel_url, flush=True)
             print("API_KEY=" + key, flush=True)
             print("Guarde os dados em privado. O endereço muda ao reiniciar.", flush=True)
